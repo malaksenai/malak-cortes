@@ -2,6 +2,8 @@ import { cloudPortfolio, supabase } from "./cloud.js";
 
 const $ = (selector) => document.querySelector(selector);
 const icons = {
+  arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/>',
   cut: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="m8 8 12 12M8 16 20 4"/>',
   grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
   timer: '<circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 8v4l3 2m3-9 2-2"/>',
@@ -594,30 +596,72 @@ async function syncSession(userId) {
 function startCloud() {
   showLogin(true);
   $("#logout").hidden = false;
-  const authForm = $("#auth-form");
-  authForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const buttons = [...authForm.querySelectorAll("button")];
-    buttons.forEach((control) => { control.disabled = true; });
-    try {
+  const authViews = {
+    login: $("#login-form"),
+    signup: $("#signup-form"),
+    confirmation: $("#auth-confirmation")
+  };
+
+  function selectAuthView(mode, email = "") {
+    for (const [name, view] of Object.entries(authViews)) view.hidden = name !== mode;
+    for (const form of [authViews.login, authViews.signup]) {
+      form.reset();
+      form.elements.email.value = email;
+    }
+    authMessage("");
+    if (mode === "confirmation") {
+      $("#confirmation-email").textContent = email;
+    }
+    const title = authViews[mode].querySelector("h1");
+    title.tabIndex = -1;
+    title.focus();
+  }
+
+  document.querySelectorAll("[data-auth-mode]").forEach((control) => {
+    control.addEventListener("click", () => {
+      const email = control.closest("form")?.elements.email.value || $("#confirmation-email").textContent;
+      selectAuthView(control.dataset.authMode, email);
+    });
+  });
+
+  for (const mode of ["login", "signup"]) {
+    const authForm = authViews[mode];
+    authForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
       const values = new FormData(authForm);
       const credentials = { email: values.get("email").trim(), password: values.get("password") };
-      const signup = event.submitter?.value === "signup";
-      const { data, error } = signup
-        ? await supabase.auth.signUp({ ...credentials, options: { emailRedirectTo: location.origin } })
-        : await supabase.auth.signInWithPassword(credentials);
-      if (error) throw error;
-      authForm.reset();
-      if (signup && !data.session) authMessage("Confira seu e-mail para confirmar a conta.");
-      if (data.session) await syncSession(data.session.user.id);
-    } catch (error) {
-      authMessage(error.code === "invalid_credentials" ? "E-mail ou senha incorretos."
-        : error.code === "email_not_confirmed" ? "Confirme a conta pelo e-mail antes de entrar."
-        : "Não foi possível entrar ou criar a conta. Confira os dados e tente novamente.");
-    } finally {
-      buttons.forEach((control) => { control.disabled = false; });
-    }
-  });
+      const signup = mode === "signup";
+      if (signup && credentials.password !== values.get("confirmation")) {
+        authMessage("As senhas precisam ser iguais.");
+        authForm.elements.confirmation.focus();
+        return;
+      }
+      const controls = [...authForm.querySelectorAll("button")];
+      controls.forEach((control) => { control.disabled = true; });
+      authMessage(signup ? "Criando conta…" : "Entrando…");
+      try {
+        const { data, error } = signup
+          ? await supabase.auth.signUp({ ...credentials, options: { emailRedirectTo: location.origin } })
+          : await supabase.auth.signInWithPassword(credentials);
+        if (error) throw error;
+        authForm.reset();
+        if (signup && !data.session) selectAuthView("confirmation", credentials.email);
+        if (data.session) {
+          selectAuthView("login");
+          await syncSession(data.session.user.id);
+        }
+      } catch (error) {
+        authMessage(error.code === "invalid_credentials" ? "E-mail ou senha incorretos."
+          : error.code === "email_not_confirmed" ? "Confirme a conta pelo e-mail antes de entrar."
+          : error.code === "weak_password" ? "Escolha uma senha mais forte."
+          : error.code === "over_email_send_rate_limit" ? "Aguarde antes de solicitar outro e-mail."
+          : signup ? "Não foi possível criar a conta. Confira os dados e tente novamente."
+          : "Não foi possível entrar. Confira os dados e tente novamente.");
+      } finally {
+        controls.forEach((control) => { control.disabled = false; });
+      }
+    });
+  }
   $("#logout").addEventListener("click", async () => {
     const { error } = await supabase.auth.signOut({ scope: "local" });
     if (error) notify("Não foi possível sair. Tente novamente.");

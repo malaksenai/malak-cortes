@@ -1,4 +1,4 @@
-const cacheName = "malak-cortes-v2";
+const cacheName = "malak-cortes-v3";
 const files = ["./", "./index.html", "./style.css", "./app.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {

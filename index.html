@@ -13,18 +13,41 @@
   <title>Malak Cortes</title>
 </head>
 <body>
-  <section id="auth-screen" hidden>
-    <form id="auth-form" class="panel settings">
-      <h1>Malak Cortes</h1>
-      <p class="muted">Entre para abrir seu portfólio em qualquer dispositivo.</p>
-      <label>E-mail<input name="email" type="email" autocomplete="email" required></label>
-      <label>Senha<input name="password" type="password" autocomplete="current-password" minlength="6" required></label>
-      <p id="auth-message" role="status" hidden></p>
-      <div class="actions">
-        <button class="primary" type="submit" value="login">Entrar</button>
-        <button type="submit" value="signup">Criar conta</button>
+  <section id="auth-screen" hidden aria-label="Acesso ao Malak Cortes">
+    <div class="auth-cover">
+      <div class="brand"><span class="mark"><i data-icon="cut"></i></span> Malak <b>Cortes</b></div>
+      <div class="auth-emblem" aria-hidden="true"><i data-icon="cut"></i></div>
+      <div class="auth-cover-copy">
+        <strong>Seu trabalho, corte por corte.</strong>
+        <p>Guarde suas fotos, organize os estilos e acompanhe o tempo de cada atendimento.</p>
       </div>
-    </form>
+    </div>
+    <div class="auth-content">
+      <div class="auth-card">
+        <div class="brand auth-mobile-brand"><span class="mark"><i data-icon="cut"></i></span> Malak <b>Cortes</b></div>
+        <form id="login-form" class="auth-form">
+          <div><h1>Entrar</h1><p class="muted">Acesse seu portfólio.</p></div>
+          <label>E-mail<input name="email" type="email" autocomplete="username" placeholder="seu@email.com" required></label>
+          <label>Senha<input name="password" type="password" autocomplete="current-password" required></label>
+          <button class="primary auth-submit" type="submit">Entrar <i data-icon="arrow"></i></button>
+          <p class="auth-switch">Primeira vez aqui? <button type="button" data-auth-mode="signup">Criar conta</button></p>
+        </form>
+        <form id="signup-form" class="auth-form" hidden>
+          <div><h1>Criar conta</h1><p class="muted">Crie sua conta para guardar seus cortes.</p></div>
+          <label>E-mail<input name="email" type="email" autocomplete="username" placeholder="seu@email.com" required></label>
+          <label>Senha<input name="password" type="password" autocomplete="new-password" minlength="6" required></label>
+          <label>Confirmar senha<input name="confirmation" type="password" autocomplete="new-password" minlength="6" required></label>
+          <button class="primary auth-submit" type="submit">Criar conta <i data-icon="arrow"></i></button>
+          <p class="auth-switch">Já tem uma conta? <button type="button" data-auth-mode="login">Entrar</button></p>
+        </form>
+        <div id="auth-confirmation" class="auth-form" hidden>
+          <div><span class="tile"><i data-icon="mail"></i></span><h1>Confira seu e-mail</h1></div>
+          <p class="muted">Abra o link de confirmação enviado para <strong id="confirmation-email"></strong>. Depois, entre com sua nova conta.</p>
+          <button class="primary auth-submit" type="button" data-auth-mode="login">Voltar para entrar</button>
+        </div>
+        <p id="auth-message" role="status" hidden></p>
+      </div>
+    </div>
   </section>
   <aside class="sidebar">
     <a class="brand" href="#portfolio"><span class="mark"><i data-icon="cut"></i></span> Malak <b>Cortes</b></a>
