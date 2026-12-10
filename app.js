@@ -173,8 +173,6 @@ function page() {
 }
 
 let previousPage;
-let secretTaps = 0;
-let secretUnlocked = false;
 let secretRequest = 0;
 let secretSource;
 let secretLocalUrl;
@@ -260,11 +258,7 @@ function applyTheme() {
   document.documentElement.dataset.theme = theme;
   document.documentElement.dataset.brandTheme = branded ? setting : "custom";
   document.documentElement.dataset.accent = branded ? "azul" : state.accent;
-  const hasPhotos = secretPhotoTabs.every((tab) => state.secretPhotos?.[tab]);
-  const secretOption = $('#theme option[value="secret"]');
-  secretOption.hidden = !(setting === "secret" || (secretUnlocked && hasPhotos));
-  secretOption.disabled = secretOption.hidden;
-  $("#secret-settings").hidden = !(secretUnlocked || setting === "secret");
+  $("#secret-settings").hidden = setting !== "secret";
   $("#theme").value = setting;
   void renderSecretBackground();
   $("#accent").value = state.accent;
@@ -827,13 +821,6 @@ function repositionOpenCutMenu() {
 
 window.addEventListener("resize", repositionOpenCutMenu);
 document.addEventListener("scroll", repositionOpenCutMenu, { passive: true });
-$("#secret-trigger").addEventListener("click", () => {
-  if (secretUnlocked || ++secretTaps < 5) return;
-  secretUnlocked = true;
-  applyTheme();
-  $("#secret-settings").scrollIntoView({ block: "nearest", behavior: reducedMotion.matches ? "instant" : "smooth" });
-});
-
 const secretForm = $("#secret-settings");
 secretForm.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -866,7 +853,7 @@ secretForm.addEventListener("submit", async (event) => {
     if (session !== cloudLoad) return;
     replaced.forEach((photo) => removeCloudPhoto(photo, destination));
     secretForm.reset();
-    notify("Tema secreto ativado.");
+    notify("Tema passado ativado.");
   } catch (error) {
     if (session !== cloudLoad) return;
     errorField.textContent = message(error);
@@ -915,8 +902,6 @@ async function syncSession(userId) {
   if (activeUser === userId && cloud) return;
   activeUser = userId;
   const request = ++cloudLoad;
-  secretUnlocked = false;
-  secretTaps = 0;
   secretForm.reset();
   $("#secret-error").hidden = true;
   cloud = null;
