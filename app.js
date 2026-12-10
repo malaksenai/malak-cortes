@@ -1,4 +1,4 @@
-"use strict";
+import { cloudPortfolio, supabase } from "./cloud.js";
 
 const $ = (selector) => document.querySelector(selector);
 const icons = {
@@ -29,6 +29,11 @@ const defaults = () => ({
 });
 let state = defaults();
 let database;
+let cloud;
+let activeUser;
+let cloudLoad = 0;
+let cloudQueue = Promise.resolve();
+const cloudPhotos = new Map();
 let cutId;
 let categoryId;
 let noticeTimeout;
@@ -77,10 +82,64 @@ function writeState(change) {
 }
 
 async function update(change) {
+  if (supabase) {
+    const destination = cloud;
+    if (!destination) throw new Error("Entre na sua conta para salvar.");
+    await enqueueCloud(async () => {
+      if (cloud !== destination) throw new Error("A sessão mudou. Entre novamente.");
+      const next = await destination.write(change);
+      if (cloud === destination) {
+        state = next;
+        render();
+      }
+    });
+    return;
+  }
   if (!database) throw new Error("O armazenamento local está indisponível.");
   state = await writeState(change);
   render();
   changes?.postMessage("updated");
+}
+
+function enqueueCloud(action) {
+  const task = cloudQueue.then(action);
+  cloudQueue = task.catch(() => {});
+  return task;
+}
+
+function photoUrl(photo) {
+  if (typeof photo !== "string") {
+    const url = URL.createObjectURL(photo);
+    photoUrls.push(url);
+    return Promise.resolve(url);
+  }
+  if (!cloud) return Promise.reject(new Error("Foto indisponível."));
+  if (!cloudPhotos.has(photo)) {
+    const destination = cloud;
+    const entry = {};
+    entry.promise = destination.download(photo).then((blob) => {
+      if (cloud !== destination || cloudPhotos.get(photo) !== entry) throw new Error("Foto indisponível.");
+      entry.url = URL.createObjectURL(blob);
+      return entry.url;
+    }).catch((error) => {
+      if (cloudPhotos.get(photo) === entry) cloudPhotos.delete(photo);
+      throw error;
+    });
+    cloudPhotos.set(photo, entry);
+  }
+  return cloudPhotos.get(photo).promise;
+}
+
+function releaseCloudPhoto(path) {
+  const entry = cloudPhotos.get(path);
+  if (entry?.url) URL.revokeObjectURL(entry.url);
+  cloudPhotos.delete(path);
+}
+
+function removeCloudPhoto(path, destination) {
+  if (typeof path !== "string" || !destination) return;
+  releaseCloudPhoto(path);
+  destination.remove(path).catch(() => notify("A alteração foi salva, mas a foto antiga não pôde ser removida do armazenamento."));
 }
 
 function notify(message) {
@@ -176,8 +235,11 @@ function card(cut) {
   const preview = element(cut.photo ? "img" : "div", cut.photo ? "" : "placeholder");
   if (cut.photo) {
     preview.alt = cut.name;
-    preview.src = URL.createObjectURL(cut.photo);
-    photoUrls.push(preview.src);
+    photoUrl(cut.photo).then((url) => {
+      if (preview.isConnected) preview.src = url;
+    }).catch(() => {
+      if (preview.isConnected) preview.alt = "Foto indisponível: " + cut.name;
+    });
   } else {
     preview.innerHTML = '<i>' + svg("cut") + '</i>';
     preview.setAttribute("aria-hidden", "true");
@@ -276,13 +338,21 @@ function render() {
 const cutForm = $("#cut-form");
 const categoryForm = $("#category-form");
 let previewUrl;
+let previewRequest = 0;
 function cutPreview(file) {
+  const request = ++previewRequest;
   if (previewUrl) URL.revokeObjectURL(previewUrl);
-  previewUrl = file ? URL.createObjectURL(file) : null;
+  previewUrl = null;
   const image = $("#photo-preview");
-  image.hidden = !previewUrl;
-  if (previewUrl) image.src = previewUrl;
-  else image.removeAttribute("src");
+  image.hidden = true;
+  image.removeAttribute("src");
+  if (!file) return;
+  const source = typeof file === "string" ? photoUrl(file) : Promise.resolve(previewUrl = URL.createObjectURL(file));
+  source.then((url) => {
+    if (request !== previewRequest) return;
+    image.src = url;
+    image.hidden = false;
+  }).catch(() => {});
 }
 
 function openCut(cut) {
@@ -359,15 +429,21 @@ submit(cutForm, $("#cut-error"), async (data) => {
   const category = data.get("category");
   if (!name) throw new Error("Informe o nome do corte.");
   const file = data.get("photo");
-  const photo = file?.size ? await resizePhoto(file) : null;
+  const destination = cloud;
+  const resized = file?.size ? await resizePhoto(file) : null;
+  const photo = resized && destination ? await destination.upload(resized) : resized;
+  if (supabase && (!destination || destination !== cloud)) throw new Error("A sessão mudou. Entre novamente.");
+  let oldPhoto;
   await update((draft) => {
     if (!draft.categories.some((item) => item.id === category)) throw new Error("A categoria não está mais disponível.");
     const cut = draft.cuts.find((item) => item.id === id);
     if (id && !cut) throw new Error("O corte não está mais disponível.");
     const nextPhoto = photo || (data.has("removePhoto") ? null : cut?.photo || null);
+    oldPhoto = cut?.photo !== nextPhoto ? cut?.photo : null;
     if (cut) Object.assign(cut, { name, category, photo: nextPhoto });
     else draft.cuts.unshift({ id: crypto.randomUUID(), name, category, photo: nextPhoto, duration: null });
   });
+  removeCloudPhoto(oldPhoto, destination);
   notify(id ? "Corte atualizado." : "Corte adicionado.");
 });
 
@@ -390,9 +466,15 @@ submit(categoryForm, $("#category-error"), async (data) => {
 
 async function deleteCut(cut) {
   if (!confirm('Excluir o corte "' + cut.name + '"?')) return;
+  const destination = cloud;
+  let photo;
   await update((draft) => {
+    photo = draft.cuts.find((item) => item.id === cut.id)?.photo;
     draft.cuts = draft.cuts.filter((item) => item.id !== cut.id);
-  }).then(() => notify("Corte excluído.")).catch((error) => notify(message(error)));
+  }).then(() => {
+    removeCloudPhoto(photo, destination);
+    notify("Corte excluído.");
+  }).catch((error) => notify(message(error)));
 }
 
 async function deleteCategory(category) {
@@ -471,7 +553,95 @@ window.addEventListener("hashchange", route);
 route();
 render();
 
-async function start() {
+function authMessage(text) {
+  const field = $("#auth-message");
+  field.textContent = text;
+  field.hidden = !text;
+}
+
+function showLogin(show) {
+  $("#auth-screen").hidden = !show;
+  $(".workspace").hidden = show;
+  $(".sidebar").hidden = show;
+}
+
+async function syncSession(userId) {
+  if (activeUser === userId && cloud) return;
+  activeUser = userId;
+  const request = ++cloudLoad;
+  cloud = null;
+  for (const path of cloudPhotos.keys()) releaseCloudPhoto(path);
+  document.querySelectorAll("dialog[open]").forEach((dialog) => dialog.close());
+  state = defaults();
+  render();
+  showLogin(true);
+  if (!userId) return;
+  authMessage("Carregando portfólio…");
+  const destination = cloudPortfolio(userId, defaults);
+  try {
+    const next = await destination.read();
+    if (request !== cloudLoad) return;
+    cloud = destination;
+    state = next;
+    render();
+    showLogin(false);
+    authMessage("");
+  } catch {
+    if (request === cloudLoad) authMessage("O portfólio não pôde ser carregado. Confira a conexão e a configuração do Supabase e tente entrar novamente.");
+  }
+}
+
+function startCloud() {
+  showLogin(true);
+  $("#logout").hidden = false;
+  const authForm = $("#auth-form");
+  authForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const buttons = [...authForm.querySelectorAll("button")];
+    buttons.forEach((control) => { control.disabled = true; });
+    try {
+      const values = new FormData(authForm);
+      const credentials = { email: values.get("email").trim(), password: values.get("password") };
+      const signup = event.submitter?.value === "signup";
+      const { data, error } = signup
+        ? await supabase.auth.signUp({ ...credentials, options: { emailRedirectTo: location.origin } })
+        : await supabase.auth.signInWithPassword(credentials);
+      if (error) throw error;
+      authForm.reset();
+      if (signup && !data.session) authMessage("Confira seu e-mail para confirmar a conta.");
+      if (data.session) await syncSession(data.session.user.id);
+    } catch (error) {
+      authMessage(error.code === "invalid_credentials" ? "E-mail ou senha incorretos."
+        : error.code === "email_not_confirmed" ? "Confirme a conta pelo e-mail antes de entrar."
+        : "Não foi possível entrar ou criar a conta. Confira os dados e tente novamente.");
+    } finally {
+      buttons.forEach((control) => { control.disabled = false; });
+    }
+  });
+  $("#logout").addEventListener("click", async () => {
+    const { error } = await supabase.auth.signOut({ scope: "local" });
+    if (error) notify("Não foi possível sair. Tente novamente.");
+  });
+  supabase.auth.onAuthStateChange((event, session) => {
+    if (event === "INITIAL_SESSION" || event === "SIGNED_IN" || event === "SIGNED_OUT") {
+      setTimeout(() => { void syncSession(session?.user.id || null); }, 0);
+    }
+  });
+  window.addEventListener("focus", () => {
+    const destination = cloud;
+    if (!destination) return;
+    enqueueCloud(async () => {
+      if (cloud !== destination) return;
+      const next = await destination.read();
+      if (cloud === destination) {
+        state = next;
+        render();
+      }
+    }).catch(() => notify("Sem conexão com o portfólio na nuvem."));
+  });
+}
+
+async function startLocal() {
   try {
     database = await openDatabase();
     state = await readState();
@@ -487,6 +657,11 @@ async function start() {
   } catch {
     notify("O navegador não conseguiu abrir o armazenamento local.");
   }
+}
+
+function start() {
+  if (supabase) startCloud();
+  else void startLocal();
   setInterval(() => {
     if (state.timer.started !== null && page() === "cronometro") renderTimer();
   }, 200);

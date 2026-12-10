@@ -13,6 +13,19 @@
   <title>Malak Cortes</title>
 </head>
 <body>
+  <section id="auth-screen" hidden>
+    <form id="auth-form" class="panel settings">
+      <h1>Malak Cortes</h1>
+      <p class="muted">Entre para abrir seu portfólio em qualquer dispositivo.</p>
+      <label>E-mail<input name="email" type="email" autocomplete="email" required></label>
+      <label>Senha<input name="password" type="password" autocomplete="current-password" minlength="6" required></label>
+      <p id="auth-message" role="status" hidden></p>
+      <div class="actions">
+        <button class="primary" type="submit" value="login">Entrar</button>
+        <button type="submit" value="signup">Criar conta</button>
+      </div>
+    </form>
+  </section>
   <aside class="sidebar">
     <a class="brand" href="#portfolio"><span class="mark"><i data-icon="cut"></i></span> Malak <b>Cortes</b></a>
     <nav aria-label="Menu principal" class="navigation">
@@ -26,7 +39,7 @@
     <header class="topbar">
       <a class="brand mobile-brand" href="#portfolio"><span class="mark"><i data-icon="cut"></i></span> Malak <b>Cortes</b></a>
       <span id="breadcrumb"></span>
-      <button id="quick-theme" class="icon-button" type="button" aria-label="Alternar tema"></button>
+      <div class="actions"><button id="logout" type="button" hidden>Sair</button><button id="quick-theme" class="icon-button" type="button" aria-label="Alternar tema"></button></div>
     </header>
     <main id="main">
       <section id="portfolio">

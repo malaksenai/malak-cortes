@@ -1,26 +1,31 @@
 # Malak Cortes
 
-Aplicativo web instalável em português para guardar fotos de cortes, organizar o portfólio por tipo e registrar a duração de cada atendimento. O layout responsivo segue a referência visual do MeuSaldo.
+Portfólio de cortes com fotos, categorias editáveis, cronômetro e temas. O app pode ser instalado pela opção **Adicionar à tela inicial** do navegador.
 
-## Rodar no computador
+## Publicar com Vercel e Supabase
 
-Com Python 3 instalado, execute na pasta do projeto:
+1. Crie um projeto dedicado chamado **Malak Cortes** no Supabase. No **SQL Editor**, execute [supabase/schema.sql](supabase/schema.sql). O script cria a tabela do portfólio e o armazenamento privado de fotos. As políticas limitam o acesso aos registros e às fotos do próprio usuário.
+2. Na Vercel, importe `malaksenai/malak-cortes` e escolha a branch `main` como produção. Mantenha a raiz do repositório. O `vercel.json` já configura o build e a pasta de saída.
+3. Em **Settings → Environment Variables** na Vercel, configure as duas variáveis para **Production**:
+
+   | Variável | Valor no Supabase |
+   | --- | --- |
+   | `SUPABASE_URL` | Project URL, como `https://seu-projeto.supabase.co` |
+   | `SUPABASE_PUBLISHABLE_KEY` | Publishable key, iniciada por `sb_publishable_` |
+
+   A chave publicável é usada no navegador. Use as políticas do schema para controlar o acesso aos dados. Faça um novo deploy se adicionar ou alterar essas variáveis após a primeira publicação.
+4. No Supabase, em **Authentication → URL Configuration**, use o endereço HTTPS de produção da Vercel como **Site URL** e adicione esse mesmo endereço em **Redirect URLs**. Mantenha o login por e-mail habilitado.
+5. Abra o endereço da Vercel, crie uma conta, confirme o e-mail se solicitado e entre. Cadastre um corte com foto, cronometre e salve o tempo. Entre com a mesma conta em outro navegador para conferir a sincronização.
+
+## Rodar localmente
+
+Use Node.js 22 ou superior, npm e Python 3.
 
 ```bash
-python -m http.server 8000
+npm ci
+npm run dev
 ```
 
-Abra [http://localhost:8000](http://localhost:8000). O app usa HTML, CSS e JavaScript sem dependências de instalação.
+Abra [http://localhost:8000](http://localhost:8000). Sem as duas variáveis de ambiente, o app usa IndexedDB e continua funcionando no modo local. Para testar a nuvem localmente, exporte as variáveis de [.env.example](.env.example) antes do build e permita `http://localhost:8000` nos redirecionamentos do Supabase.
 
-## Usar o aplicativo
-
-- **Portfólio** — cadastre um nome e um tipo de corte. A foto é opcional. Filtre por categoria ou pesquise pelo nome.
-- **Cronômetro** — inicie, pause ou continue a medição. Pause, selecione o corte e salve o tempo. Ao gravar, o cronômetro é zerado.
-- **Categorias** — crie tipos de corte e edite seus nomes e cores. Para excluir uma categoria em uso, mova primeiro os cortes dela.
-- **Aparência** — escolha o tema claro, escuro ou do sistema e a cor de destaque.
-
-Os dados ficam no IndexedDB do navegador. Cada navegador e endereço tem seu próprio portfólio. Limpar os dados do site apaga os registros locais. Depois da primeira visita completa, o app também abre sem conexão.
-
-## Publicar
-
-O projeto é estático e pode ser servido pelo GitHub Pages ou por outro host HTTPS. No GitHub Pages, configure a publicação a partir da raiz da branch principal. Após abrir o endereço publicado, use **Instalar app** ou **Adicionar à Tela de Início** no navegador, quando disponível.
+O modo nuvem separa os dados por conta e consulta o Supabase ao abrir ou voltar para a aba. Ele exige conexão para carregar ou salvar o portfólio. Os dados de uma instalação anterior em modo local permanecem no navegador de origem e não são copiados automaticamente para a conta.

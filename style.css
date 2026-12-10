@@ -128,3 +128,8 @@ dialog input[type="checkbox"] { min-height: auto; width: auto; }
   .stat { padding: 8px; }
   .stat strong { font-size: 17px; }
 }
+
+#auth-screen { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
+#auth-form { width: min(100%, 420px); }
+#auth-form input { width: 100%; }
+#auth-message { overflow-wrap: anywhere; }

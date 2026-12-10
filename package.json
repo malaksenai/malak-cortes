@@ -1,0 +1,17 @@
+{
+  "name": "malak-cortes",
+  "version": "1.0.0",
+  "description": "Aplicativo web instalável em português para guardar fotos de cortes, organizar o portfólio por tipo e registrar a duração de cada atendimento. O layout responsivo segue a referência visual do MeuSaldo.",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "npm run build && python -m http.server 8000 --directory dist"
+  },
+  "type": "module",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "esbuild": "^0.28.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
