@@ -15,6 +15,21 @@
   <title>Malak Du Corte</title>
 </head>
 <body>
+  <div id="visitor-screen" hidden>
+    <div class="visitor-content">
+      <a class="brand" href="#inicio"><img src="./logo-fkl.webp" width="56" height="56" alt=""> Malak <b>Du Corte</b></a>
+      <section id="visitor-home">
+        <h1>Malak Du Corte</h1>
+        <p>Conheça os cortes da barbearia. Entre na sua conta para acessar seu próprio portfólio.</p>
+        <div class="actions"><a class="primary visitor-action" href="#entrar">Fazer login</a><a class="visitor-action" href="#portfolio-publico">Ver portfólio</a></div>
+      </section>
+      <section id="visitor-portfolio" hidden>
+        <div class="heading"><div><h1>Portfólio da barbearia</h1></div><a class="visitor-action" href="#entrar">Fazer login</a></div>
+        <p id="visitor-status" class="muted" role="status"></p>
+        <div id="visitor-gallery"></div>
+      </section>
+    </div>
+  </div>
   <section id="auth-screen" hidden aria-label="Acesso ao Malak Du Corte">
     <div class="auth-cover">
       <div class="brand"><img class="brand-logo" src="./logo-fkl.webp" width="44" height="44" alt=""> Malak <b>Du Corte</b></div>
@@ -26,6 +41,7 @@
     </div>
     <div class="auth-content">
       <div class="auth-card">
+        <a class="back-to-home" href="#inicio">← Início</a>
         <div class="brand auth-mobile-brand"><img class="brand-logo" src="./logo-fkl.webp" width="44" height="44" alt=""> Malak <b>Du Corte</b></div>
         <form id="login-form" class="auth-form">
           <div><h1>Entrar</h1><p class="muted">Acesse seu portfólio.</p></div>
@@ -58,6 +74,7 @@
       <a href="#cronometro"><i data-icon="timer"></i> Cronômetro</a>
       <a href="#categorias"><i data-icon="tags"></i> Categorias</a>
       <a href="#aparencia"><i data-icon="palette"></i> Aparência</a>
+      <a href="#admin" hidden><i data-icon="grid"></i> Admin</a>
     </nav>
   </aside>
   <div class="workspace">
@@ -110,9 +127,9 @@
         <div id="category-list" class="panel listing"></div>
       </section>
       <section id="aparencia" hidden>
-        <div class="heading"><div><h1>Aparência</h1><p>Escolha o tema e a cor de destaque do aplicativo.</p></div></div>
+        <div class="heading"><div><h1><button type="button" id="appearance-title">Aparência</button></h1><p>Escolha o tema e a cor de destaque do aplicativo.</p></div></div>
         <div class="panel settings">
-          <label>Tema<select id="theme"><option value="brand">Malak Du Corte · Azul neon</option><option value="celebration">Especial · Fim de ano</option><option value="light">Claro</option><option value="dark">Escuro</option><option value="system">Sistema</option><option value="secret">passado</option></select></label>
+          <label>Tema<select id="theme"><option value="active-private" hidden disabled>Tema personalizado</option><option value="brand">Malak Du Corte · Azul neon</option><option value="celebration">Especial · Fim de ano</option><option value="light">Claro</option><option value="dark">Escuro</option><option value="system">Sistema</option><option value="secret" hidden disabled>Passado</option></select></label>
           <label>Cor de destaque<select id="accent"><option value="roxo">Roxo</option><option value="azul">Azul</option><option value="verde">Verde</option><option value="laranja">Laranja</option></select></label>
         </div>
         <form id="secret-settings" class="panel settings" hidden>
@@ -124,6 +141,16 @@
           <p id="secret-error" class="error" role="alert" hidden></p>
           <button type="submit" class="primary">Salvar fotos e ativar</button>
         </form>
+      </section>
+      <section id="admin" hidden>
+        <div class="heading"><div><h1>Painel Admin</h1><p>Contas cadastradas no Malak Du Corte.</p></div><button id="reload-accounts" type="button">Atualizar</button></div>
+        <p id="admin-status" class="muted" role="status"></p>
+        <div class="panel account-list">
+          <table>
+            <thead><tr><th scope="col">E-mail</th><th scope="col">Cadastro</th><th scope="col">Confirmação</th></tr></thead>
+            <tbody id="admin-accounts"></tbody>
+          </table>
+        </div>
       </section>
     </main>
   </div>

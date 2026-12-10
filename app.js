@@ -44,8 +44,14 @@ let cutId;
 let categoryId;
 let noticeTimeout;
 const systemTheme = matchMedia("(prefers-color-scheme: dark)");
-const pages = { portfolio: "Portfólio", cronometro: "Cronômetro", categorias: "Categorias", aparencia: "Aparência" };
+const pages = { portfolio: "Portfólio", cronometro: "Cronômetro", categorias: "Categorias", aparencia: "Aparência", admin: "Admin" };
 const photoUrls = [];
+let canAdmin = false;
+let appearanceClicks = 0;
+let unlockedPast = false;
+let visitorPage;
+let visitorRequest = 0;
+const visitorUrls = [];
 const changes = typeof BroadcastChannel === "function" ? new BroadcastChannel("malak-cortes") : null;
 
 function openDatabase() {
@@ -170,7 +176,7 @@ function message(error) {
 
 function page() {
   const requested = location.hash.slice(1);
-  return Object.hasOwn(pages, requested) ? requested : "portfolio";
+  return Object.hasOwn(pages, requested) && (requested !== "admin" || canAdmin) ? requested : "portfolio";
 }
 
 let previousPage;
@@ -201,6 +207,7 @@ function route() {
     }
   }
   renderSecretBackground();
+  if (active === "admin") void loadAdminAccounts();
 }
 
 const pressTargets = ".navigation a, button, .grid-options label, .brand[href]";
@@ -261,8 +268,11 @@ function applyTheme() {
   document.documentElement.dataset.theme = theme;
   document.documentElement.dataset.brandTheme = branded ? setting : "custom";
   document.documentElement.dataset.accent = branded ? "azul" : state.accent;
-  $("#secret-settings").hidden = setting !== "secret";
-  $("#theme").value = setting;
+  const pastOption = $('#theme option[value="secret"]');
+  pastOption.hidden = !unlockedPast;
+  pastOption.disabled = pastOption.hidden;
+  $("#secret-settings").hidden = setting !== "secret" || !unlockedPast;
+  $("#theme").value = setting === "secret" && !unlockedPast ? "active-private" : setting;
   void renderSecretBackground();
   $("#accent").value = state.accent;
   $("#accent").disabled = branded;
@@ -824,6 +834,16 @@ function repositionOpenCutMenu() {
 
 window.addEventListener("resize", repositionOpenCutMenu);
 document.addEventListener("scroll", repositionOpenCutMenu, { passive: true });
+function countAppearanceClick() {
+  if (unlockedPast || ++appearanceClicks < 5) return;
+  unlockedPast = true;
+  applyTheme();
+  notify("O tema Passado está disponível na lista de temas.");
+}
+
+$('.navigation a[href="#aparencia"]').addEventListener("click", countAppearanceClick);
+$("#appearance-title").addEventListener("click", countAppearanceClick);
+
 const secretForm = $("#secret-settings");
 secretForm.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -881,6 +901,7 @@ $("#quick-theme").addEventListener("click", () => {
 });
 systemTheme.addEventListener("change", applyTheme);
 window.addEventListener("hashchange", () => {
+  if (supabase && !cloud) updateVisitor();
   route();
   scheduleTimer();
 });
@@ -894,17 +915,150 @@ function authMessage(text) {
   field.hidden = !text;
 }
 
+const publicPhotoObserver = new IntersectionObserver((entries) => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    const img = entry.target;
+    publicPhotoObserver.unobserve(img);
+    void supabase.storage.from("malak-photos").download(img.dataset.path).then(({ data, error }) => {
+      if (!img.isConnected) return;
+      if (error || !data) {
+        img.classList.add("photo-unavailable");
+        return;
+      }
+      const url = URL.createObjectURL(data);
+      visitorUrls.push(url);
+      img.addEventListener("load", () => img.classList.add("photo-ready"), { once: true });
+      img.src = url;
+    }).catch(() => { img.classList.add("photo-unavailable"); });
+  }
+}, { rootMargin: "120px" });
+
+function clearVisitorGallery() {
+  visitorRequest++;
+  publicPhotoObserver.disconnect();
+  $("#visitor-gallery").replaceChildren();
+  visitorUrls.splice(0).forEach((url) => URL.revokeObjectURL(url));
+}
+
+async function loadVisitorPortfolio() {
+  const request = visitorRequest;
+  const status = $("#visitor-status");
+  status.textContent = "Carregando cortes…";
+  status.hidden = false;
+  try {
+    const { data, error } = await supabase.rpc("malak_public_cuts");
+    if (error) throw error;
+    if (request !== visitorRequest) return;
+    status.hidden = !!data.length;
+    status.textContent = data.length ? "" : "Ainda não há cortes no portfólio.";
+    const groups = new Map();
+    for (const cut of data) {
+      if (!groups.has(cut.category)) groups.set(cut.category, []);
+      groups.get(cut.category).push(cut);
+    }
+    for (const [category, cuts] of groups) {
+      const group = element("section", "group");
+      const grid = element("div", "grid");
+      group.append(element("h2", "", category), grid);
+      $("#visitor-gallery").append(group);
+      for (const cut of cuts) {
+        const card = element("article", "panel card card-arrived");
+        const media = element(cut.photo ? "img" : "div", cut.photo ? "" : "placeholder");
+        if (cut.photo) {
+          media.alt = cut.name;
+          media.dataset.path = cut.photo;
+          media.decoding = "async";
+          publicPhotoObserver.observe(media);
+        } else {
+          media.innerHTML = '<i>' + svg("cut") + '</i>';
+          media.setAttribute("aria-hidden", "true");
+        }
+        const label = element("div", "card-details");
+        label.append(element("h3", "", cut.name));
+        card.append(media, label);
+        grid.append(card);
+      }
+    }
+  } catch {
+    if (request === visitorRequest) status.textContent = "Não foi possível carregar o portfólio. Atualize a página para tentar novamente.";
+  }
+}
+
+function updateVisitor() {
+  const hash = location.hash;
+  const view = hash === "#entrar" ? "login" : hash === "#portfolio-publico" ? "portfolio" : "home";
+  if (view === visitorPage) return;
+  visitorPage = view;
+  clearVisitorGallery();
+  $("#auth-screen").hidden = view !== "login";
+  $("#visitor-screen").hidden = view === "login";
+  $("#visitor-home").hidden = view !== "home";
+  $("#visitor-portfolio").hidden = view !== "portfolio";
+  document.title = view === "portfolio" ? "Portfólio público · Malak Du Corte" : "Malak Du Corte";
+  if (view === "portfolio") void loadVisitorPortfolio();
+}
+
+let adminRequest = 0;
+async function loadAdminAccounts() {
+  if (!canAdmin) return;
+  const request = ++adminRequest;
+  const status = $("#admin-status");
+  const reload = $("#reload-accounts");
+  status.textContent = "Carregando contas…";
+  reload.disabled = true;
+  try {
+    const { data, error } = await supabase.rpc("malak_admin_accounts");
+    if (error) throw error;
+    if (request !== adminRequest || !canAdmin) return;
+    const dates = new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium" });
+    $("#admin-accounts").replaceChildren(...data.map((account) => {
+      const row = document.createElement("tr");
+      for (const value of [account.email || "Sem e-mail", dates.format(new Date(account.created_at)), account.confirmed ? "Confirmado" : "Pendente"]) {
+        row.append(element("td", "", value));
+      }
+      return row;
+    }));
+    status.textContent = data.length + (data.length === 1 ? " conta cadastrada" : " contas cadastradas");
+  } catch {
+    if (request === adminRequest) status.textContent = "Não foi possível carregar as contas. Tente atualizar.";
+  } finally {
+    if (request === adminRequest) reload.disabled = false;
+  }
+}
+$("#reload-accounts").addEventListener("click", loadAdminAccounts);
+
 function showLogin(show) {
-  $("#auth-screen").hidden = !show;
   $(".workspace").hidden = show;
   $(".sidebar").hidden = show;
+  if (show) {
+    updateVisitor();
+  } else {
+    $("#auth-screen").hidden = true;
+    $("#visitor-screen").hidden = true;
+    visitorPage = undefined;
+    clearVisitorGallery();
+    if (["#inicio", "#entrar", "#portfolio-publico"].includes(location.hash)) {
+      history.replaceState(null, "", "#portfolio");
+    }
+    previousPage = undefined;
+    route();
+  }
   scheduleTimer();
 }
 
-async function syncSession(userId) {
+async function syncSession(user) {
+  const userId = user?.id || null;
   if (activeUser === userId && cloud) return;
   activeUser = userId;
   const request = ++cloudLoad;
+  canAdmin = false;
+  adminRequest++;
+  $("#admin-accounts").replaceChildren();
+  $("#admin-status").textContent = "";
+  $('.navigation a[href="#admin"]').hidden = true;
+  unlockedPast = false;
+  appearanceClicks = 0;
   secretForm.reset();
   $("#secret-error").hidden = true;
   cloud = null;
@@ -917,8 +1071,13 @@ async function syncSession(userId) {
   authMessage("Carregando portfólio…");
   const destination = cloudPortfolio(userId, defaults);
   try {
-    const next = await destination.read();
+    const isAdmin = user.email?.toLowerCase() === "malakducorte@gmail.com"
+      ? supabase.rpc("malak_is_admin").then(({ data }) => data === true, () => false)
+      : false;
+    const [next, allowed] = await Promise.all([destination.read(), isAdmin]);
     if (request !== cloudLoad) return;
+    canAdmin = allowed;
+    $('.navigation a[href="#admin"]').hidden = !canAdmin;
     cloud = destination;
     state = next;
     render();
@@ -984,7 +1143,7 @@ function startCloud() {
         if (signup && !data.session) selectAuthView("confirmation", credentials.email);
         if (data.session) {
           selectAuthView("login");
-          await syncSession(data.session.user.id);
+          await syncSession(data.session.user);
         }
       } catch (error) {
         authMessage(error.code === "invalid_credentials" ? "E-mail ou senha incorretos."
@@ -1004,7 +1163,7 @@ function startCloud() {
   });
   supabase.auth.onAuthStateChange((event, session) => {
     if (event === "INITIAL_SESSION" || event === "SIGNED_IN" || event === "SIGNED_OUT") {
-      setTimeout(() => { void syncSession(session?.user.id || null); }, 0);
+      setTimeout(() => { void syncSession(session?.user); }, 0);
     }
   });
   window.addEventListener("focus", () => {
