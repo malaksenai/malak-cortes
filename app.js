@@ -361,7 +361,7 @@ fullPhoto.parentElement.addEventListener("contextmenu", (event) => event.prevent
 let fullPhotoUrl;
 let photoRequest = 0;
 
-async function expandPhoto(cut) {
+async function expandPhoto(cut, publicView = false) {
   const request = ++photoRequest;
   if (fullPhotoUrl) URL.revokeObjectURL(fullPhotoUrl);
   fullPhotoUrl = null;
@@ -373,9 +373,11 @@ async function expandPhoto(cut) {
   photoStatus.hidden = false;
   if (!photoDialog.open) photoDialog.showModal();
   try {
-    const url = typeof cut.photo === "string"
-      ? await photoUrl(cut.photo)
-      : (fullPhotoUrl = URL.createObjectURL(cut.photo));
+    const photo = publicView ? await requestPublicPhoto(cut.photo) : cut.photo;
+    if (!photoDialog.open || request !== photoRequest) return;
+    const url = typeof photo === "string"
+      ? await photoUrl(photo)
+      : (fullPhotoUrl = URL.createObjectURL(photo));
     if (!photoDialog.open || request !== photoRequest) return;
     fullPhoto.src = url;
     await fullPhoto.decode();
@@ -395,7 +397,7 @@ photoDialog.addEventListener("close", () => {
   fullPhotoUrl = null;
 });
 
-function listenForPhotoHold(surface, cut) {
+function listenForPhotoHold(surface, openPhoto) {
   let press;
   function cancel() {
     clearTimeout(press?.timer);
@@ -407,7 +409,7 @@ function listenForPhotoHold(surface, cut) {
     press = {
       id: event.pointerId, x: event.clientX, y: event.clientY,
       timer: setTimeout(() => {
-        if (surface.isConnected && !surface.closest("section").hidden) void expandPhoto(cut);
+        if (surface.isConnected && !surface.closest("[hidden]")) openPhoto();
       }, 500)
     };
   });
@@ -429,8 +431,9 @@ function positionCutMenu(menu) {
   menu.style.top = (innerHeight - bottom < menuHeight + 14 ? Math.max(8, top - menuHeight - 6) : bottom + 6) + "px";
 }
 
-function card(cut) {
-  const article = element("article", "panel card");
+function card(cut, publicView = false) {
+  const article = element("article", publicView ? "panel card card-arrived" : "panel card");
+  const openPhoto = () => { void expandPhoto(cut, publicView); };
   const preview = element(cut.photo ? "img" : "div", cut.photo ? "" : "placeholder");
   let media = preview;
   if (cut.photo) {
@@ -439,14 +442,24 @@ function card(cut) {
     preview.draggable = false;
     media = element("div", "photo-surface");
     media.append(preview);
-    listenForPhotoHold(media, cut);
+    listenForPhotoHold(media, openPhoto);
     preview.addEventListener("load", () => preview.classList.add("photo-ready"), { once: true });
-    pendingPhotos.set(article, cut.photo);
+    if (publicView) {
+      preview.dataset.path = cut.photo;
+      publicPhotoObserver.observe(preview);
+    } else {
+      pendingPhotos.set(article, cut.photo);
+    }
   } else {
     preview.innerHTML = '<i>' + svg("cut") + '</i>';
     preview.setAttribute("aria-hidden", "true");
   }
   const details = element("div", "card-details");
+  if (publicView && !cut.photo) {
+    details.append(element("h3", "", cut.name));
+    article.append(media, details);
+    return article;
+  }
   const options = element("div", "cut-options");
   const toggle = button("", () => menu.togglePopover());
   toggle.className = "icon-button cut-options-toggle";
@@ -454,7 +467,7 @@ function card(cut) {
   toggle.setAttribute("aria-label", "Opções de " + cut.name);
   toggle.setAttribute("aria-expanded", "false");
   const menu = element("div", "cut-menu");
-  menu.id = "cut-options-" + cut.id;
+  menu.id = (publicView ? "public-cut-options-" : "cut-options-") + cut.id;
   menu.popover = "auto";
   toggle.setAttribute("aria-controls", menu.id);
   menu.addEventListener("beforetoggle", ({ newState }) => {
@@ -468,21 +481,24 @@ function card(cut) {
       action();
     });
   }
-  menu.append(option("Editar título e foto", () => openCut(cut)));
   if (cut.photo) {
-    menu.prepend(option("Expandir imagem", () => {
+    menu.append(option("Expandir imagem", () => {
       toggle.focus({ preventScroll: true });
-      void expandPhoto(cut);
+      openPhoto();
     }));
-    menu.append(option("Remover foto", () => deletePhoto(cut)));
   }
-  const remove = option("Excluir corte", () => deleteCut(cut));
-  remove.classList.add("danger-option");
-  menu.append(remove);
+  if (!publicView) {
+    menu.append(option("Editar título e foto", () => openCut(cut)));
+    if (cut.photo) menu.append(option("Remover foto", () => deletePhoto(cut)));
+    const remove = option("Excluir corte", () => deleteCut(cut));
+    remove.classList.add("danger-option");
+    menu.append(remove);
+  }
   options.append(toggle, menu);
   const heading = element("div", "card-heading");
   heading.append(element("h3", "", cut.name), options);
-  details.append(heading, element("p", "muted", cut.duration == null ? "Sem tempo registrado" : duration(cut.duration)));
+  details.append(heading);
+  if (!publicView) details.append(element("p", "muted", cut.duration == null ? "Sem tempo registrado" : duration(cut.duration)));
   article.append(media, details);
   return article;
 }
@@ -915,20 +931,35 @@ function authMessage(text) {
   field.hidden = !text;
 }
 
+const visitorPhotos = new Map();
+
+function requestPublicPhoto(path) {
+  if (!visitorPhotos.has(path)) {
+    const request = supabase.storage.from("malak-photos").download(path).then(({ data, error }) => {
+      if (error) throw error;
+      return data;
+    }).catch((error) => {
+      if (visitorPhotos.get(path) === request) visitorPhotos.delete(path);
+      throw error;
+    });
+    visitorPhotos.set(path, request);
+  }
+  return visitorPhotos.get(path);
+}
+
 const publicPhotoObserver = new IntersectionObserver((entries) => {
   for (const entry of entries) {
     if (!entry.isIntersecting) continue;
     const img = entry.target;
     publicPhotoObserver.unobserve(img);
-    void supabase.storage.from("malak-photos").download(img.dataset.path).then(({ data, error }) => {
+    void requestPublicPhoto(img.dataset.path).then((data) => {
       if (!img.isConnected) return;
-      if (error || !data) {
+      if (!data) {
         img.classList.add("photo-unavailable");
         return;
       }
       const url = URL.createObjectURL(data);
       visitorUrls.push(url);
-      img.addEventListener("load", () => img.classList.add("photo-ready"), { once: true });
       img.src = url;
     }).catch(() => { img.classList.add("photo-unavailable"); });
   }
@@ -937,6 +968,7 @@ const publicPhotoObserver = new IntersectionObserver((entries) => {
 function clearVisitorGallery() {
   visitorRequest++;
   publicPhotoObserver.disconnect();
+  visitorPhotos.clear();
   $("#visitor-gallery").replaceChildren();
   visitorUrls.splice(0).forEach((url) => URL.revokeObjectURL(url));
 }
@@ -953,32 +985,16 @@ async function loadVisitorPortfolio() {
     status.hidden = !!data.length;
     status.textContent = data.length ? "" : "Ainda não há cortes no portfólio.";
     const groups = new Map();
-    for (const cut of data) {
+    data.forEach((cut, index) => {
       if (!groups.has(cut.category)) groups.set(cut.category, []);
-      groups.get(cut.category).push(cut);
-    }
+      groups.get(cut.category).push({ ...cut, id: index });
+    });
     for (const [category, cuts] of groups) {
       const group = element("section", "group");
       const grid = element("div", "grid");
+      grid.append(...cuts.map((cut) => card(cut, true)));
       group.append(element("h2", "", category), grid);
       $("#visitor-gallery").append(group);
-      for (const cut of cuts) {
-        const card = element("article", "panel card card-arrived");
-        const media = element(cut.photo ? "img" : "div", cut.photo ? "" : "placeholder");
-        if (cut.photo) {
-          media.alt = cut.name;
-          media.dataset.path = cut.photo;
-          media.decoding = "async";
-          publicPhotoObserver.observe(media);
-        } else {
-          media.innerHTML = '<i>' + svg("cut") + '</i>';
-          media.setAttribute("aria-hidden", "true");
-        }
-        const label = element("div", "card-details");
-        label.append(element("h3", "", cut.name));
-        card.append(media, label);
-        grid.append(card);
-      }
     }
   } catch {
     if (request === visitorRequest) status.textContent = "Não foi possível carregar o portfólio. Atualize a página para tentar novamente.";
