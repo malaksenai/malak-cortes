@@ -1,5 +1,6 @@
-import { cp, mkdir } from "node:fs/promises";
-import { build } from "esbuild";
+import { createHash } from "node:crypto";
+import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { build, transform } from "esbuild";
 
 const url = process.env.SUPABASE_URL?.trim() || "";
 const key = process.env.SUPABASE_PUBLISHABLE_KEY?.trim() || "";
@@ -8,15 +9,36 @@ if (url && (new URL(url).protocol !== "https:" || !key.startsWith("sb_publishabl
   throw new Error("Use uma URL HTTPS e uma chave publicável do Supabase (sb_publishable_).");
 }
 
-await mkdir("dist", { recursive: true });
-await Promise.all([
-  ...["index.html", "style.css", "icon-192.png", "icon-512.png", "manifest.webmanifest", "sw.js"]
-    .map((file) => cp(file, "dist/" + file)),
+const fingerprint = (content) => createHash("sha256").update(content).digest("hex").slice(0, 12);
+const staticFiles = ["icon-192.png", "icon-512.png", "manifest.webmanifest"];
+const [html, css, worker, bundle, ...staticContents] = await Promise.all([
+  readFile("index.html", "utf8"),
+  readFile("style.css", "utf8"),
+  readFile("sw.js", "utf8"),
   build({
     entryPoints: ["app.js"],
     bundle: true,
-    outfile: "dist/app.js",
+    minify: true,
+    write: false,
     target: "es2022",
     define: { __SUPABASE_URL__: JSON.stringify(url), __SUPABASE_KEY__: JSON.stringify(key) }
-  })
+  }),
+  ...staticFiles.map((file) => readFile(file))
+]);
+const script = bundle.outputFiles[0].contents;
+const { code: stylesheet } = await transform(css, { loader: "css", minify: true });
+const jsPath = "./assets/app-" + fingerprint(script) + ".js";
+const cssPath = "./assets/style-" + fingerprint(stylesheet) + ".css";
+const page = html.replace("./app.js", jsPath).replace("./style.css", cssPath);
+const revision = fingerprint(JSON.stringify([page, worker, ...staticContents.map(fingerprint)]));
+const files = ["./", "./index.html", jsPath, cssPath, ...staticFiles.map((file) => "./" + file)];
+
+await rm("dist", { recursive: true, force: true });
+await mkdir("dist/assets", { recursive: true });
+await Promise.all([
+  ...staticFiles.map((file) => cp(file, "dist/" + file)),
+  writeFile("dist/index.html", page),
+  writeFile("dist/" + jsPath, script),
+  writeFile("dist/" + cssPath, stylesheet),
+  writeFile("dist/sw.js", worker.replace("__REVISION__", revision).replace("__APP_FILES__", JSON.stringify(files)))
 ]);

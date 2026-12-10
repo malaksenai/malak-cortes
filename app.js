@@ -232,16 +232,37 @@ function empty(title, description, iconName) {
   return box;
 }
 
+const pendingPhotos = new WeakMap();
+const galleryObserver = new IntersectionObserver((entries) => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    galleryObserver.unobserve(entry.target);
+    entry.target.classList.add("card-arrived");
+    const photo = pendingPhotos.get(entry.target);
+    if (!photo) continue;
+    pendingPhotos.delete(entry.target);
+    loadCardPhoto(entry.target.querySelector("img"), photo);
+  }
+}, { rootMargin: "120px 0px" });
+
+function loadCardPhoto(image, photo) {
+  photoUrl(photo).then((url) => {
+    if (image.isConnected) image.src = url;
+  }).catch(() => {
+    if (!image.isConnected) return;
+    image.alt = "Foto indisponível: " + image.alt;
+    image.classList.add("photo-unavailable");
+  });
+}
+
 function card(cut) {
   const article = element("article", "panel card");
   const preview = element(cut.photo ? "img" : "div", cut.photo ? "" : "placeholder");
   if (cut.photo) {
     preview.alt = cut.name;
-    photoUrl(cut.photo).then((url) => {
-      if (preview.isConnected) preview.src = url;
-    }).catch(() => {
-      if (preview.isConnected) preview.alt = "Foto indisponível: " + cut.name;
-    });
+    preview.decoding = "async";
+    preview.addEventListener("load", () => preview.classList.add("photo-ready"), { once: true });
+    pendingPhotos.set(article, cut.photo);
   } else {
     preview.innerHTML = '<i>' + svg("cut") + '</i>';
     preview.setAttribute("aria-hidden", "true");
@@ -265,12 +286,18 @@ function searchText(value) {
 
 function renderGallery() {
   const gallery = $("#gallery");
+  galleryObserver.disconnect();
   gallery.replaceChildren();
   photoUrls.splice(0).forEach((url) => URL.revokeObjectURL(url));
   const term = searchText($("#search").value);
   const filter = $("#filter").value;
-  const matches = state.cuts.filter((cut) => (!filter || cut.category === filter) && searchText(cut.name).includes(term));
-  if (!matches.length) {
+  const groups = new Map();
+  for (const cut of state.cuts) {
+    if ((filter && cut.category !== filter) || (term && !searchText(cut.name).includes(term))) continue;
+    if (!groups.has(cut.category)) groups.set(cut.category, []);
+    groups.get(cut.category).push(cut);
+  }
+  if (!groups.size) {
     const box = state.cuts.length
       ? empty("Nenhum corte encontrado", "Tente outro nome ou categoria.", "search")
       : empty("Seu portfólio está vazio", "Adicione um corte para guardar o nome, a categoria e a foto.", "cut");
@@ -278,15 +305,20 @@ function renderGallery() {
     return;
   }
   for (const category of state.categories) {
-    const cuts = matches.filter((cut) => cut.category === category.id);
-    if (!cuts.length) continue;
+    const cuts = groups.get(category.id);
+    if (!cuts) continue;
     const group = element("div", "group");
     const heading = element("h2", "", category.name);
     heading.prepend(dot(category.color));
     const grid = element("div", "grid");
-    grid.append(...cuts.map(card));
+    const cards = cuts.map(card);
+    grid.append(...cards);
     group.append(heading, grid);
     gallery.append(group);
+    cards.forEach((article, index) => {
+      article.style.setProperty("--card-delay", Math.min(index, 4) * 25 + "ms");
+      galleryObserver.observe(article);
+    });
   }
 }
 
@@ -309,10 +341,28 @@ function renderCategories() {
   }
 }
 
+const elapsedDisplay = $("#elapsed");
+let timerTick;
+
+function renderElapsed(time = elapsed()) {
+  const label = duration(time);
+  if (elapsedDisplay.textContent !== label) elapsedDisplay.textContent = label;
+}
+
+function scheduleTimer() {
+  clearTimeout(timerTick);
+  if (state.timer.started === null || page() !== "cronometro" || document.hidden || $("#cronometro").closest(".workspace").hidden) return;
+  const time = elapsed();
+  renderElapsed(time);
+  timerTick = setTimeout(scheduleTimer, 1000 - time % 1000);
+}
+
 function renderTimer() {
   const time = elapsed();
   const running = state.timer.started !== null;
-  $("#elapsed").textContent = duration(time);
+  renderElapsed(time);
+  $(".stopwatch").classList.toggle("timer-running", running);
+  scheduleTimer();
   $("#timer-state").textContent = running ? "Em andamento" : time ? "Pausado" : "Pronto para iniciar";
   $("#toggle-timer").textContent = running ? "Pausar" : time ? "Continuar" : "Iniciar";
   $("#reset-timer").disabled = !running && !time;
@@ -551,7 +601,11 @@ $("#quick-theme").addEventListener("click", () => {
   update((draft) => { draft.theme = theme; }).catch((error) => notify(message(error)));
 });
 systemTheme.addEventListener("change", applyTheme);
-window.addEventListener("hashchange", route);
+window.addEventListener("hashchange", () => {
+  route();
+  scheduleTimer();
+});
+document.addEventListener("visibilitychange", scheduleTimer);
 route();
 render();
 
@@ -565,6 +619,7 @@ function showLogin(show) {
   $("#auth-screen").hidden = !show;
   $(".workspace").hidden = show;
   $(".sidebar").hidden = show;
+  scheduleTimer();
 }
 
 async function syncSession(userId) {
@@ -706,9 +761,6 @@ async function startLocal() {
 function start() {
   if (supabase) startCloud();
   else void startLocal();
-  setInterval(() => {
-    if (state.timer.started !== null && page() === "cronometro") renderTimer();
-  }, 200);
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./sw.js").catch((error) => console.warn("Service worker:", error));
   }

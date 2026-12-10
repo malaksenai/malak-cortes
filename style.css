@@ -237,3 +237,34 @@ main > section:not([hidden]), .auth-form:not([hidden]), dialog[open] { animation
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+.navigation a i { transition: transform .22s var(--ease); }
+.navigation a:hover i, .navigation a:focus-visible i { transform: translateY(-2px); }
+.card-arrived { animation: enter-view .32s var(--ease) var(--card-delay, 0ms) backwards; }
+.card img:not(.photo-ready):not(.photo-unavailable) { color: transparent; }
+.card img.photo-ready { animation: photo-in .35s ease-out both; }
+@keyframes photo-in { from { opacity: .45; } }
+dialog[open]::backdrop { animation: backdrop-in .22s ease-out both; }
+@keyframes backdrop-in { from { opacity: 0; } }
+#notice:not([hidden]) { animation: enter-view .24s var(--ease) both; }
+.stopwatch > .tile { position: relative; }
+.timer-running > .tile::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border: 1px solid var(--accent);
+  border-radius: inherit;
+  pointer-events: none;
+  animation: timer-ring 1.5s ease-out 3;
+}
+@keyframes timer-ring {
+  from { opacity: .7; transform: scale(.95); }
+  to { opacity: 0; transform: scale(1.28); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .navigation a:hover i, .navigation a:focus-visible i,
+  .primary:hover:not(:disabled), .stat:hover, .card:hover, .card:hover img {
+    transform: none;
+    scale: none;
+  }
+}
