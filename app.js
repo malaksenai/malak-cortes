@@ -313,6 +313,7 @@ function loadCardPhoto(image, photo) {
 const photoDialog = $("#photo-dialog");
 const fullPhoto = $("#photo-full");
 const photoStatus = $("#photo-status");
+fullPhoto.parentElement.addEventListener("contextmenu", (event) => event.preventDefault());
 let fullPhotoUrl;
 let photoRequest = 0;
 
@@ -350,33 +351,31 @@ photoDialog.addEventListener("close", () => {
   fullPhotoUrl = null;
 });
 
-function listenForPhotoHold(image, cut) {
+function listenForPhotoHold(surface, cut) {
   let press;
   function cancel() {
     clearTimeout(press?.timer);
     press = null;
   }
-  image.addEventListener("pointerdown", (event) => {
+  surface.addEventListener("pointerdown", (event) => {
     cancel();
     if (event.pointerType !== "touch" || !event.isPrimary) return;
     press = {
       id: event.pointerId, x: event.clientX, y: event.clientY,
       timer: setTimeout(() => {
-        if (image.isConnected && !image.closest("section").hidden) void expandPhoto(cut);
+        if (surface.isConnected && !surface.closest("section").hidden) void expandPhoto(cut);
       }, 500)
     };
   });
-  image.addEventListener("pointermove", (event) => {
+  surface.addEventListener("pointermove", (event) => {
     if (press?.id === event.pointerId && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 10) cancel();
   });
   for (const name of ["pointerup", "pointercancel", "lostpointercapture"]) {
-    image.addEventListener(name, (event) => {
+    surface.addEventListener(name, (event) => {
       if (press?.id === event.pointerId) cancel();
     });
   }
-  image.addEventListener("contextmenu", (event) => {
-    if (event.pointerType === "touch" || press) event.preventDefault();
-  });
+  surface.addEventListener("contextmenu", (event) => event.preventDefault());
 }
 
 function positionCutMenu(menu) {
@@ -389,11 +388,14 @@ function positionCutMenu(menu) {
 function card(cut) {
   const article = element("article", "panel card");
   const preview = element(cut.photo ? "img" : "div", cut.photo ? "" : "placeholder");
+  let media = preview;
   if (cut.photo) {
     preview.alt = cut.name;
     preview.decoding = "async";
     preview.draggable = false;
-    listenForPhotoHold(preview, cut);
+    media = element("div", "photo-surface");
+    media.append(preview);
+    listenForPhotoHold(media, cut);
     preview.addEventListener("load", () => preview.classList.add("photo-ready"), { once: true });
     pendingPhotos.set(article, cut.photo);
   } else {
@@ -437,7 +439,7 @@ function card(cut) {
   const heading = element("div", "card-heading");
   heading.append(element("h3", "", cut.name), options);
   details.append(heading, element("p", "muted", cut.duration == null ? "Sem tempo registrado" : duration(cut.duration)));
-  article.append(preview, details);
+  article.append(media, details);
   return article;
 }
 

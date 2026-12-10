@@ -392,7 +392,13 @@ dialog[open] { animation: dialog-in .24s var(--ease) both; }
   .navigation a:active, .grid-options label:active { transform: none; }
 }
 
-.card img { -webkit-touch-callout: none; user-select: none; }
+.photo-surface {
+  overflow: hidden;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.photo-surface img { pointer-events: none; }
 #photo-dialog {
   width: min(1040px, calc(100% - 24px));
   max-height: calc(100dvh - 24px);
