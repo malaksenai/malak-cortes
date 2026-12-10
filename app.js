@@ -1,7 +1,9 @@
 import { cloudPortfolio, supabase } from "./cloud.js";
+import { initPackages } from "./packages.js";
 
 const $ = (selector) => document.querySelector(selector);
 const icons = {
+  package: '<path d="M3 7l9-4 9 4v10l-9 4-9-4V7zm0 0l9 4 9-4m-9 4v10M7.5 5l9 4"/>',
   columns: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/>',
   square: '<rect x="3" y="4" width="18" height="16" rx="2"/>',
   more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
@@ -44,7 +46,7 @@ let cutId;
 let categoryId;
 let noticeTimeout;
 const systemTheme = matchMedia("(prefers-color-scheme: dark)");
-const pages = { portfolio: "Portfólio", cronometro: "Cronômetro", categorias: "Categorias", aparencia: "Aparência", admin: "Admin" };
+const pages = { portfolio: "Portfólio", cronometro: "Cronômetro", categorias: "Categorias", pacotes: "Pacotes", aparencia: "Aparência", admin: "Admin" };
 const photoUrls = [];
 let canAdmin = false;
 let appearanceClicks = 0;
@@ -207,6 +209,7 @@ function route() {
     }
   }
   renderSecretBackground();
+  if (active === "pacotes") renderPackages();
   if (active === "admin") void loadAdminAccounts();
 }
 
@@ -607,6 +610,7 @@ function render() {
   fillSelect($("#target-cut"), state.cuts, "Selecione um corte");
   renderGallery();
   renderCategories();
+  renderPackages();
   renderTimer();
 }
 
@@ -916,6 +920,8 @@ $("#quick-theme").addEventListener("click", () => {
   update((draft) => { draft.theme = theme; }).catch((error) => notify(message(error)));
 });
 systemTheme.addEventListener("change", applyTheme);
+const renderPackages = initPackages({ $, getState: () => state, update, submit, notify, element, button });
+
 window.addEventListener("hashchange", () => {
   if (supabase && !cloud) updateVisitor();
   route();

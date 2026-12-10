@@ -73,6 +73,7 @@
       <a href="#portfolio"><i data-icon="grid"></i> Portfólio</a>
       <a href="#cronometro"><i data-icon="timer"></i> Cronômetro</a>
       <a href="#categorias"><i data-icon="tags"></i> Categorias</a>
+      <a href="#pacotes"><i data-icon="package"></i> Pacotes</a>
       <a href="#aparencia"><i data-icon="palette"></i> Aparência</a>
       <a href="#admin" hidden><i data-icon="grid"></i> Admin</a>
     </nav>
@@ -126,6 +127,18 @@
         <div class="heading"><div><h1>Categorias</h1><p>Personalize os tipos de corte usados no portfólio.</p></div><button id="new-category" class="primary" type="button"><i data-icon="plus"></i> Nova categoria</button></div>
         <div id="category-list" class="panel listing"></div>
       </section>
+      <section id="pacotes" hidden>
+        <div class="heading">
+          <div><h1>Pacotes</h1><p>Gerencie seus planos e acompanhe os vencimentos das assinaturas.</p></div>
+          <div class="actions"><button type="button" id="new-plan" class="primary">Novo plano</button><button type="button" id="new-subscription">Nova assinatura</button></div>
+        </div>
+        <div id="package-plans" class="grid package-plans"></div>
+        <div class="panel filters package-filter"><label>Filtrar assinaturas por plano <select id="package-filter"></select></label></div>
+        <div class="package-subscriptions">
+          <section class="panel listing"><h2>Ativas <span id="active-count"></span></h2><div id="active-subscriptions"></div></section>
+          <section class="panel listing"><h2>Vencidas <span id="expired-count"></span></h2><div id="expired-subscriptions"></div></section>
+        </div>
+      </section>
       <section id="aparencia" hidden>
         <div class="heading"><div><h1><button type="button" id="appearance-title">Aparência</button></h1><p>Escolha o tema e a cor de destaque do aplicativo.</p></div></div>
         <div class="panel settings">
@@ -154,6 +167,26 @@
       </section>
     </main>
   </div>
+  <dialog id="plan-dialog" aria-labelledby="plan-title">
+    <form id="plan-form">
+      <h2 id="plan-title">Novo plano</h2>
+      <label>Nome do plano<input name="name" required maxlength="80" placeholder="Ex.: Quinzenal"></label>
+      <label>Valor em R$<input name="price" inputmode="decimal" required maxlength="10" placeholder="Ex.: 40,00"></label>
+      <label>Duração em dias<input name="days" type="number" required min="1" max="3650" step="1" placeholder="Ex.: 15"></label>
+      <p id="plan-error" class="error" role="alert" hidden></p>
+      <div class="actions"><button type="button" data-close>Cancelar</button><button type="submit" class="primary">Salvar plano</button></div>
+    </form>
+  </dialog>
+  <dialog id="subscription-dialog" aria-labelledby="subscription-title">
+    <form id="subscription-form">
+      <h2 id="subscription-title">Nova assinatura</h2>
+      <label>Nome do cliente<input name="customer" required maxlength="100" autocomplete="off"></label>
+      <label>Plano<select name="plan" required></select></label>
+      <label>Data de início<input name="start" type="date" required min="1900-01-01"></label>
+      <p id="subscription-error" class="error" role="alert" hidden></p>
+      <div class="actions"><button type="button" data-close>Cancelar</button><button type="submit" class="primary">Salvar assinatura</button></div>
+    </form>
+  </dialog>
   <dialog id="photo-dialog" aria-labelledby="photo-title">
     <header class="photo-dialog-header">
       <h2 id="photo-title"></h2>

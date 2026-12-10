@@ -115,7 +115,7 @@ dialog input[type="checkbox"] { min-height: auto; width: auto; }
   .sidebar .brand, #breadcrumb { display: none; }
   .mobile-brand { display: flex; color: var(--text); }
   .mobile-brand b { color: var(--accent); }
-  .navigation { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; margin: 0; }
+  .navigation { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; margin: 0; }
   .navigation a { flex-direction: column; gap: 5px; font-size: 11px; padding: 10px 2px; }
   .workspace { margin: 0; }
   main { padding: 24px 15px calc(86px + env(safe-area-inset-bottom)); }
@@ -500,5 +500,19 @@ dialog[open] { animation: dialog-in .24s var(--ease) both; }
 .account-list tbody tr:last-child td { border-bottom: 0; }
 #admin-status { margin-bottom: 12px; }
 @media (max-width: 720px) {
-  .navigation:has(a[href="#admin"]:not([hidden])) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .navigation:has(a[href="#admin"]:not([hidden])) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+
+.package-plans, .package-filter { margin-bottom: 18px; }
+.package-plans .settings { gap: 9px; overflow-wrap: anywhere; }
+.package-filter label { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.package-filter select { max-width: 100%; }
+.package-subscriptions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr)); gap: 16px; }
+.package-subscriptions .listing { padding: 16px; min-width: 0; }
+.package-subscriptions h2 { margin-bottom: 12px; }
+.package-subscriptions h2 span { color: var(--accent); font-size: .8em; }
+.subscription-row { padding: 10px 0; overflow-wrap: anywhere; }
+.subscription-row + .subscription-row { border-top: 1px solid var(--border); }
+@media (max-width: 375px) {
+  .navigation:has(a[href="#admin"]:not([hidden])) a { font-size: 9px; }
 }
