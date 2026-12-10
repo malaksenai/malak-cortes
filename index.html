@@ -51,10 +51,10 @@
           <p class="auth-switch">Primeira vez aqui? <button type="button" data-auth-mode="signup">Criar conta</button></p>
         </form>
         <form id="signup-form" class="auth-form" hidden>
-          <div><h1>Criar conta</h1><p class="muted">Crie sua conta para guardar seus cortes.</p></div>
+          <div><h1>Criar conta</h1><p class="muted">Crie sua conta com uma senha de pelo menos 12 caracteres.</p></div>
           <label>E-mail<input name="email" type="email" autocomplete="username" placeholder="seu@email.com" required></label>
-          <label>Senha<input name="password" type="password" autocomplete="new-password" minlength="6" required></label>
-          <label>Confirmar senha<input name="confirmation" type="password" autocomplete="new-password" minlength="6" required></label>
+          <label>Senha<input name="password" type="password" autocomplete="new-password" minlength="12" required></label>
+          <label>Confirmar senha<input name="confirmation" type="password" autocomplete="new-password" minlength="12" required></label>
           <button class="primary auth-submit" type="submit">Criar conta <i data-icon="arrow"></i></button>
           <p class="auth-switch">Já tem uma conta? <button type="button" data-auth-mode="login">Entrar</button></p>
         </form>
@@ -130,7 +130,14 @@
       <section id="pacotes" hidden>
         <div class="heading">
           <div><h1>Pacotes</h1><p>Gerencie seus planos e acompanhe os vencimentos das assinaturas.</p></div>
-          <div class="actions"><button type="button" id="new-plan" class="primary">Novo plano</button><button type="button" id="new-subscription">Nova assinatura</button></div>
+          <div class="actions">
+            <button type="button" id="new-subscription" class="primary">Nova assinatura</button>
+            <button type="button" class="icon-button" popovertarget="package-actions" aria-label="Opções dos planos"><i data-icon="more-vertical-two"></i></button>
+            <div id="package-actions" popover="auto">
+              <button type="button" id="new-plan">Novo plano</button>
+              <div id="package-edit-actions"></div>
+            </div>
+          </div>
         </div>
         <div id="package-plans" class="grid package-plans"></div>
         <div class="panel filters package-filter"><label>Filtrar assinaturas por plano <select id="package-filter"></select></label></div>

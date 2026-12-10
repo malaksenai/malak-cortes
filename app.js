@@ -3,6 +3,7 @@ import { initPackages } from "./packages.js";
 
 const $ = (selector) => document.querySelector(selector);
 const icons = {
+  "more-vertical-two": '<circle cx="12" cy="8" r="1.4"/><circle cx="12" cy="16" r="1.4"/>',
   package: '<path d="M3 7l9-4 9 4v10l-9 4-9-4V7zm0 0l9 4 9-4m-9 4v10M7.5 5l9 4"/>',
   columns: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/>',
   square: '<rect x="3" y="4" width="18" height="16" rx="2"/>',
@@ -1093,7 +1094,10 @@ async function syncSession(user) {
   authMessage("Carregando portfólio…");
   const destination = cloudPortfolio(userId, defaults);
   try {
-    const isAdmin = user.email?.toLowerCase() === "malakducorte@gmail.com"
+    const { data: verified, error: authError } = await supabase.auth.getUser();
+    if (request !== cloudLoad) return;
+    if (authError || verified.user?.id !== userId) throw new Error("Sessão inválida.");
+    const isAdmin = verified.user.email?.toLowerCase() === "malakducorte@gmail.com"
       ? supabase.rpc("malak_is_admin").then(({ data }) => data === true, () => false)
       : false;
     const [next, allowed] = await Promise.all([destination.read(), isAdmin]);
@@ -1148,6 +1152,11 @@ function startCloud() {
       const values = new FormData(authForm);
       const credentials = { email: values.get("email").trim(), password: values.get("password") };
       const signup = mode === "signup";
+      if (signup && credentials.password.length < 12) {
+        authMessage("Use pelo menos 12 caracteres na senha.");
+        authForm.elements.password.focus();
+        return;
+      }
       if (signup && credentials.password !== values.get("confirmation")) {
         authMessage("As senhas precisam ser iguais.");
         authForm.elements.confirmation.focus();

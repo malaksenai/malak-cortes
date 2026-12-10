@@ -20,6 +20,8 @@ export function initPackages({ $, getState, update, submit, notify, element, but
   const planForm = $("#plan-form");
   const subscriptionForm = $("#subscription-form");
   const filter = $("#package-filter");
+  const actions = $("#package-actions");
+  const editActions = $("#package-edit-actions");
   let editingId;
   const plans = (state = getState()) => state.packagePlans || [];
   const subscriptions = (state = getState()) => state.packageSubscriptions || [];
@@ -30,6 +32,7 @@ export function initPackages({ $, getState, update, submit, notify, element, but
   }
 
   function openPlan(plan) {
+    actions.hidePopover();
     editingId = plan?.id;
     planForm.reset();
     $("#plan-title").textContent = plan ? "Editar plano" : "Novo plano";
@@ -80,6 +83,7 @@ export function initPackages({ $, getState, update, submit, notify, element, but
   function render() {
     const list = $("#package-plans");
     list.replaceChildren();
+    editActions.replaceChildren();
     $("#new-subscription").disabled = !plans().length;
     if (!plans().length) {
       const empty = element("div", "panel settings");
@@ -88,11 +92,10 @@ export function initPackages({ $, getState, update, submit, notify, element, but
     }
     for (const plan of plans()) {
       const card = element("article", "panel settings");
-      const edit = button("Editar plano", () => openPlan(plan));
-      edit.setAttribute("aria-label", "Editar plano " + plan.name);
+      editActions.append(button("Editar plano " + plan.name, () => openPlan(plan)));
       card.append(element("h2", "", plan.name),
         element("p", "", money.format(plan.priceCents / 100) + " · " + plan.days + (plan.days === 1 ? " dia" : " dias")),
-        edit, button("Adicionar assinatura", () => openSubscription(plan.id)));
+        button("Adicionar assinatura", () => openSubscription(plan.id)));
       list.append(card);
     }
     fillPlans(filter, "Todos os planos", filter.value);
