@@ -173,6 +173,13 @@ function page() {
 }
 
 let previousPage;
+let secretTaps = 0;
+let secretUnlocked = false;
+let secretRequest = 0;
+let secretSource;
+let secretLocalUrl;
+const secretPhotoTabs = ["portfolio", "cronometro", "categorias"];
+const secretBackground = $("#secret-background");
 const tabOrder = Object.keys(pages);
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -182,6 +189,7 @@ function route() {
   const direction = previousPage ? Math.sign(tabOrder.indexOf(active) - tabOrder.indexOf(previousPage)) : 0;
   document.documentElement.style.setProperty("--tab-enter-x", direction * 16 + "px");
   previousPage = active;
+  document.documentElement.dataset.page = active;
   for (const [id, label] of Object.entries(pages)) {
     $("#" + id).hidden = id !== active;
     const link = $('.navigation a[href="#' + id + '"]');
@@ -193,6 +201,7 @@ function route() {
       link.removeAttribute("aria-current");
     }
   }
+  renderSecretBackground();
 }
 
 const pressTargets = ".navigation a, button, .grid-options label, .brand[href]";
@@ -222,14 +231,42 @@ document.addEventListener("click", (event) => {
   if (event.detail === 0) showPress(event);
 });
 
+async function renderSecretBackground() {
+  const tab = page() === "aparencia" ? "categorias" : page();
+  const photo = state.theme === "secret" ? state.secretPhotos?.[tab] : null;
+  if (photo && secretSource === photo) return;
+  secretSource = photo;
+  const request = ++secretRequest;
+  secretBackground.parentElement.hidden = true;
+  secretBackground.removeAttribute("src");
+  if (secretLocalUrl) URL.revokeObjectURL(secretLocalUrl);
+  secretLocalUrl = null;
+  if (!photo) return;
+  try {
+    const url = typeof photo === "string" ? await photoUrl(photo) : (secretLocalUrl = URL.createObjectURL(photo));
+    if (request !== secretRequest) return;
+    secretBackground.src = url;
+    await secretBackground.decode();
+    if (request === secretRequest) secretBackground.parentElement.hidden = false;
+  } catch {
+    if (request === secretRequest) secretSource = null;
+  }
+}
+
 function applyTheme() {
   const setting = state.theme;
-  const branded = setting === "brand" || setting === "celebration";
+  const branded = setting === "brand" || setting === "celebration" || setting === "secret";
   const theme = branded ? "dark" : setting === "system" ? (systemTheme.matches ? "dark" : "light") : setting;
   document.documentElement.dataset.theme = theme;
   document.documentElement.dataset.brandTheme = branded ? setting : "custom";
   document.documentElement.dataset.accent = branded ? "azul" : state.accent;
+  const hasPhotos = secretPhotoTabs.every((tab) => state.secretPhotos?.[tab]);
+  const secretOption = $('#theme option[value="secret"]');
+  secretOption.hidden = !(setting === "secret" || (secretUnlocked && hasPhotos));
+  secretOption.disabled = secretOption.hidden;
+  $("#secret-settings").hidden = !(secretUnlocked || setting === "secret");
   $("#theme").value = setting;
+  void renderSecretBackground();
   $("#accent").value = state.accent;
   $("#accent").disabled = branded;
   const logo = setting === "celebration" ? "./logo-fim-de-ano.webp" : "./logo-fkl.webp";
@@ -790,6 +827,55 @@ function repositionOpenCutMenu() {
 
 window.addEventListener("resize", repositionOpenCutMenu);
 document.addEventListener("scroll", repositionOpenCutMenu, { passive: true });
+$("#secret-trigger").addEventListener("click", () => {
+  if (secretUnlocked || ++secretTaps < 5) return;
+  secretUnlocked = true;
+  applyTheme();
+  $("#secret-settings").scrollIntoView({ block: "nearest", behavior: reducedMotion.matches ? "instant" : "smooth" });
+});
+
+const secretForm = $("#secret-settings");
+secretForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const data = new FormData(secretForm);
+  const errorField = $("#secret-error");
+  const save = secretForm.querySelector("button");
+  const destination = cloud;
+  const session = cloudLoad;
+  const replacements = {};
+  let replaced = [];
+  save.disabled = true;
+  errorField.hidden = true;
+  try {
+    if (secretPhotoTabs.some((tab) => !data.get(tab)?.size && !state.secretPhotos?.[tab])) {
+      throw new Error("Escolha uma imagem para cada um dos três fundos.");
+    }
+    for (const tab of secretPhotoTabs) {
+      const file = data.get(tab);
+      if (!file?.size) continue;
+      const blob = await resizePhoto(file);
+      if (session !== cloudLoad) return;
+      replacements[tab] = destination ? await destination.upload(blob) : blob;
+    }
+    if (session !== cloudLoad || destination !== cloud) return;
+    await update((draft) => {
+      replaced = Object.keys(replacements).map((tab) => draft.secretPhotos?.[tab]);
+      draft.secretPhotos = { ...draft.secretPhotos, ...replacements };
+      draft.theme = "secret";
+    });
+    if (session !== cloudLoad) return;
+    replaced.forEach((photo) => removeCloudPhoto(photo, destination));
+    secretForm.reset();
+    notify("Tema secreto ativado.");
+  } catch (error) {
+    if (session !== cloudLoad) return;
+    errorField.textContent = message(error);
+    errorField.hidden = false;
+  } finally {
+    save.disabled = false;
+  }
+});
+
 for (const setting of ["theme", "accent"]) {
   $("#" + setting).addEventListener("change", (event) => {
     const value = event.target.value;
@@ -829,6 +915,10 @@ async function syncSession(userId) {
   if (activeUser === userId && cloud) return;
   activeUser = userId;
   const request = ++cloudLoad;
+  secretUnlocked = false;
+  secretTaps = 0;
+  secretForm.reset();
+  $("#secret-error").hidden = true;
   cloud = null;
   for (const path of cloudPhotos.keys()) releaseCloudPhoto(path);
   document.querySelectorAll("dialog[open]").forEach((dialog) => dialog.close());

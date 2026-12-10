@@ -66,6 +66,7 @@
       <span id="breadcrumb"></span>
       <div class="actions"><button id="logout" type="button" hidden>Sair</button><button id="quick-theme" class="icon-button" type="button" aria-label="Alternar tema"></button></div>
     </header>
+    <div class="secret-backdrop" aria-hidden="true" hidden><img id="secret-background" alt=""></div>
     <main id="main">
       <section id="portfolio">
         <div class="heading">
@@ -109,11 +110,20 @@
         <div id="category-list" class="panel listing"></div>
       </section>
       <section id="aparencia" hidden>
-        <div class="heading"><div><h1>Aparência</h1><p>Escolha o tema e a cor de destaque do aplicativo.</p></div></div>
+        <div class="heading"><div><h1><button id="secret-trigger" type="button">Aparência</button></h1><p>Escolha o tema e a cor de destaque do aplicativo.</p></div></div>
         <div class="panel settings">
-          <label>Tema<select id="theme"><option value="brand">Malak Du Corte · Azul neon</option><option value="celebration">Especial · Fim de ano</option><option value="light">Claro</option><option value="dark">Escuro</option><option value="system">Sistema</option></select></label>
+          <label>Tema<select id="theme"><option value="brand">Malak Du Corte · Azul neon</option><option value="celebration">Especial · Fim de ano</option><option value="light">Claro</option><option value="dark">Escuro</option><option value="system">Sistema</option><option value="secret" hidden disabled>Tema secreto</option></select></label>
           <label>Cor de destaque<select id="accent"><option value="roxo">Roxo</option><option value="azul">Azul</option><option value="verde">Verde</option><option value="laranja">Laranja</option></select></label>
         </div>
+        <form id="secret-settings" class="panel settings" hidden>
+          <h2>Tema secreto</h2>
+          <p class="muted">Escolha as três fotos para usar como fundos privados da sua conta.</p>
+          <label>Portfólio · foto no espelho<input name="portfolio" type="file" accept="image/*"></label>
+          <label>Cronômetro · foto do abraço<input name="cronometro" type="file" accept="image/*"></label>
+          <label>Categorias e Aparência · foto com céu azul<input name="categorias" type="file" accept="image/*"></label>
+          <p id="secret-error" class="error" role="alert" hidden></p>
+          <button type="submit" class="primary">Salvar fotos e ativar</button>
+        </form>
       </section>
     </main>
   </div>

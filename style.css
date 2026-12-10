@@ -421,3 +421,72 @@ dialog[open] { animation: dialog-in .24s var(--ease) both; }
   object-fit: contain;
   background: #050811;
 }
+
+#secret-trigger {
+  padding: 0;
+  border: 0;
+  min-height: 0;
+  background: transparent;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+}
+#secret-trigger .press-feedback { display: none; }
+#secret-settings { margin-top: 16px; }
+#secret-settings input { width: 100%; min-width: 0; }
+[data-brand-theme="secret"] {
+  --bg: #15191c;
+  --panel: #20292c;
+  --text: #faf0e4;
+  --muted: #d5c6b6;
+  --border: #435355;
+  --sidebar: #171716;
+  --accent: #e5b98d;
+  --on-accent: #21170f;
+  --secret-position: 50% 55%;
+}
+[data-brand-theme="secret"][data-page="cronometro"] {
+  --accent: #97d2ce;
+  --on-accent: #102322;
+  --secret-position: 50% 33%;
+}
+[data-brand-theme="secret"]:is([data-page="categorias"], [data-page="aparencia"]) {
+  --accent: #a7c9f5;
+  --on-accent: #101d32;
+  --secret-position: 50% 58%;
+}
+[data-brand-theme="secret"] .workspace { position: relative; isolation: isolate; min-height: 100vh; }
+[data-brand-theme="secret"] .sidebar { background: linear-gradient(150deg, #34291f, #1a2023 72%); }
+[data-brand-theme="secret"] .brand b { color: var(--accent); }
+.secret-backdrop {
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  inset: 72px 0 auto;
+  height: clamp(385px, 56vw, 570px);
+  overflow: hidden;
+  mask-image: linear-gradient(#000 0%, #000 65%, transparent 100%);
+  animation: photo-in .44s ease-out both;
+}
+.secret-backdrop img {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(100%, 830px);
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--secret-position);
+  opacity: .64;
+}
+.secret-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--bg) 5%, color-mix(in srgb, var(--bg) 65%, transparent) 36%, transparent 74%);
+}
+[data-brand-theme="secret"] .workspace:has(.secret-backdrop:not([hidden])) main .heading { margin-bottom: clamp(128px, 20vw, 245px); }
+[data-brand-theme="secret"] .heading h1,
+[data-brand-theme="secret"] .heading p { text-shadow: 0 2px 10px #000; }
+@media (max-width: 720px) {
+  .secret-backdrop { inset-block-start: 62px; height: 380px; }
+  .secret-backdrop::after { background: linear-gradient(#15191c91, transparent 62%); }
+}
