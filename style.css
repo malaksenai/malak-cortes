@@ -268,3 +268,70 @@ dialog[open]::backdrop { animation: backdrop-in .22s ease-out both; }
     scale: none;
   }
 }
+
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+[data-brand-theme="brand"], [data-brand-theme="celebration"] {
+  --bg: #080c14;
+  --panel: #101825;
+  --text: #edf6ff;
+  --muted: #aebed1;
+  --border: #273a54;
+  --sidebar: #050811;
+  --accent: #5fc7ff;
+  --on-accent: #031120;
+}
+[data-brand-theme="celebration"] {
+  --bg: #090b12;
+  --panel: #151923;
+  --border: #564734;
+  --accent: #ffd27c;
+  --on-accent: #1b1105;
+}
+.brand-logo { display: block; flex: none; object-fit: contain; }
+.brand > .brand-logo { width: 42px; height: 42px; filter: drop-shadow(0 0 6px #0a79ff5c); }
+.brand b, .mobile-brand b, .auth-mobile-brand b { color: #74cdff; }
+[data-brand-theme="celebration"] .brand b { color: #ffd27c; }
+.sidebar { background: linear-gradient(160deg, #101d31, #050811 68%); }
+.navigation [aria-current="page"] { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.navigation [aria-current="page"]::before, .navigation [aria-current="page"] i { color: var(--accent); }
+.navigation [aria-current="page"]::before { background: var(--accent); }
+.auth-cover { background: radial-gradient(ellipse at 65% 25%, #143e6d, #0c1b30 42%, #050811 76%); }
+.auth-cover::before { background-image: linear-gradient(#59b5ff35 1px, transparent 1px), linear-gradient(90deg, #59b5ff35 1px, transparent 1px); }
+.auth-emblem { border-radius: 50%; transform: none; animation-name: brand-float; background: #030710; border: 0; box-shadow: 0 0 42px #1378f24d, 0 0 0 17px #3286ff11; }
+.auth-emblem .brand-logo { width: 100%; height: auto; }
+@keyframes brand-float { 50% { transform: translateY(-9px); } }
+[data-brand-theme="brand"] .workspace, [data-brand-theme="celebration"] .workspace {
+  background: radial-gradient(ellipse 800px 420px at 80% 0%, #1537576b, transparent), var(--bg);
+  min-height: 100vh;
+}
+[data-brand-theme="celebration"] .workspace {
+  background: radial-gradient(ellipse 650px 410px at 95% 0%, #814d2457, transparent), radial-gradient(ellipse 650px 460px at 20% 0%, #18375463, transparent), var(--bg);
+}
+[data-brand-theme="celebration"] .stat .tile, [data-brand-theme="celebration"] .stopwatch > .tile { color: var(--accent); background: #ffd27c16; }
+.grid-options { display: inline-flex; align-items: center; gap: 3px; min-width: 0; margin: 0; padding: 3px; border: 1px solid var(--border); border-radius: 11px; }
+.grid-options label { display: grid; place-items: center; width: 36px; height: 34px; border-radius: 7px; cursor: pointer; }
+.grid-options label:has(:checked) { background: color-mix(in srgb, var(--accent) 17%, transparent); color: var(--accent); }
+.grid-options label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
+.grid-options input { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; clip-path: inset(50%); }
+#gallery { --card-width: 355px; }
+#gallery[data-grid="medium"] { --card-width: 255px; }
+#gallery[data-grid="compact"] { --card-width: 172px; }
+#gallery .grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-width)), 1fr)); }
+.card img, .card .placeholder { aspect-ratio: 1 / 1; }
+.card-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.card-heading h3 { min-width: 0; }
+.cut-options { flex: none; }
+.cut-options-toggle { width: 44px; min-height: 44px; border: 0; }
+.cut-menu { position: fixed; inset: auto; width: 184px; max-width: calc(100vw - 16px); margin: 0; padding: 5px; border-radius: 12px; border: 1px solid var(--border); background: var(--panel); color: var(--text); box-shadow: 0 10px 30px #0005; }
+.cut-menu:popover-open { display: grid; animation: enter-view .18s var(--ease) both; }
+.cut-menu button { justify-content: flex-start; border: 0; }
+.cut-menu .danger-option { color: #d14264; }
+[data-theme="dark"] .cut-menu .danger-option { color: #ff9eb4; }
+@media (max-width: 720px) {
+  .filters { flex-wrap: wrap; }
+  .filters > .search { flex-basis: 100%; }
+  #gallery[data-grid="medium"] { --card-width: 162px; }
+  #gallery[data-grid="compact"] { --card-width: 104px; }
+  #gallery[data-grid="compact"] .card-details { padding: 8px; gap: 3px; }
+  #gallery[data-grid="compact"] .card-heading h3 { font-size: 13px; }
+}

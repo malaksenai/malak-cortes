@@ -1,10 +1,10 @@
-# Malak Cortes
+# Malak Du Corte
 
 Portfólio de cortes com fotos, categorias editáveis, cronômetro e temas. O app pode ser instalado pela opção **Adicionar à tela inicial** do navegador.
 
 ## Publicar com Vercel e Supabase
 
-1. Crie um projeto dedicado chamado **Malak Cortes** no Supabase. No **SQL Editor**, execute [supabase/schema.sql](supabase/schema.sql). O script cria a tabela do portfólio e o armazenamento privado de fotos. As políticas limitam o acesso aos registros e às fotos do próprio usuário.
+1. Crie um projeto dedicado chamado **Malak Du Corte** no Supabase. No **SQL Editor**, execute [supabase/schema.sql](supabase/schema.sql). O script cria a tabela do portfólio e o armazenamento privado de fotos. As políticas limitam o acesso aos registros e às fotos do próprio usuário.
 2. Na Vercel, importe `malaksenai/malak-cortes` e escolha a branch `main` como produção. Mantenha a raiz do repositório. O `vercel.json` já configura o build e a pasta de saída.
 3. Em **Settings → Environment Variables** na Vercel, configure as duas variáveis para **Production**:
 

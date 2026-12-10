@@ -10,7 +10,7 @@ if (url && (new URL(url).protocol !== "https:" || !key.startsWith("sb_publishabl
 }
 
 const fingerprint = (content) => createHash("sha256").update(content).digest("hex").slice(0, 12);
-const staticFiles = ["icon-192.png", "icon-512.png", "manifest.webmanifest"];
+const staticFiles = ["icon-192.png", "icon-512.png", "manifest.webmanifest", "logo-fkl.webp", "logo-fim-de-ano.webp"];
 const [html, css, worker, bundle, ...staticContents] = await Promise.all([
   readFile("index.html", "utf8"),
   readFile("style.css", "utf8"),

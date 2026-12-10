@@ -2,6 +2,9 @@ import { cloudPortfolio, supabase } from "./cloud.js";
 
 const $ = (selector) => document.querySelector(selector);
 const icons = {
+  columns: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/>',
+  square: '<rect x="3" y="4" width="18" height="16" rx="2"/>',
+  more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
   arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/>',
   cut: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="m8 8 12 12M8 16 20 4"/>',
@@ -26,8 +29,9 @@ const defaults = () => ({
   ],
   cuts: [],
   timer: blankTimer(),
-  theme: "system",
-  accent: "roxo"
+  theme: "brand",
+  accent: "azul",
+  gridSize: "large"
 });
 let state = defaults();
 let database;
@@ -171,7 +175,7 @@ function route() {
     if (id === active) {
       link.setAttribute("aria-current", "page");
       $("#breadcrumb").textContent = label;
-      document.title = label + " · Malak Cortes";
+      document.title = label + " · Malak Du Corte";
     } else {
       link.removeAttribute("aria-current");
     }
@@ -179,11 +183,22 @@ function route() {
 }
 
 function applyTheme() {
-  const theme = state.theme === "system" ? (systemTheme.matches ? "dark" : "light") : state.theme;
+  const setting = state.theme;
+  const branded = setting === "brand" || setting === "celebration";
+  const theme = branded ? "dark" : setting === "system" ? (systemTheme.matches ? "dark" : "light") : setting;
   document.documentElement.dataset.theme = theme;
-  document.documentElement.dataset.accent = state.accent;
-  $("#theme").value = state.theme;
+  document.documentElement.dataset.brandTheme = branded ? setting : "custom";
+  document.documentElement.dataset.accent = branded ? "azul" : state.accent;
+  $("#theme").value = setting;
   $("#accent").value = state.accent;
+  $("#accent").disabled = branded;
+  const logo = setting === "celebration" ? "./logo-fim-de-ano.webp" : "./logo-fkl.webp";
+  document.querySelectorAll(".brand-logo").forEach((image) => {
+    if (image.getAttribute("src") !== logo) image.setAttribute("src", logo);
+  });
+  const gridSize = ["compact", "medium", "large"].includes(state.gridSize) ? state.gridSize : "large";
+  $("#gallery").dataset.grid = gridSize;
+  document.querySelector('input[name="grid-size"][value="' + gridSize + '"]').checked = true;
   $("#quick-theme").innerHTML = '<i>' + svg(theme === "dark" ? "sun" : "moon") + '</i>';
   $("#quick-theme").setAttribute("aria-label", theme === "dark" ? "Ativar tema claro" : "Ativar tema escuro");
 }
@@ -268,14 +283,39 @@ function card(cut) {
     preview.setAttribute("aria-hidden", "true");
   }
   const details = element("div", "card-details");
-  const actions = element("div", "actions");
-  const edit = button("Editar", () => openCut(cut));
-  edit.setAttribute("aria-label", "Editar corte " + cut.name);
-  const remove = button("Excluir", () => deleteCut(cut));
-  remove.setAttribute("aria-label", "Excluir corte " + cut.name);
-  actions.append(edit, remove);
-  details.append(element("h3", "", cut.name),
-    element("p", "muted", cut.duration == null ? "Sem tempo registrado" : duration(cut.duration)), actions);
+  const options = element("div", "cut-options");
+  const toggle = button("", () => menu.togglePopover());
+  toggle.className = "icon-button cut-options-toggle";
+  toggle.innerHTML = '<i>' + svg("more") + '</i>';
+  toggle.setAttribute("aria-label", "Opções de " + cut.name);
+  toggle.setAttribute("aria-expanded", "false");
+  const menu = element("div", "cut-menu");
+  menu.id = "cut-options-" + cut.id;
+  menu.popover = "auto";
+  toggle.setAttribute("aria-controls", menu.id);
+  menu.addEventListener("beforetoggle", ({ newState }) => {
+    const open = newState === "open";
+    toggle.setAttribute("aria-expanded", String(open));
+    if (!open) return;
+    const { right, bottom, top } = toggle.getBoundingClientRect();
+    menu.style.left = Math.max(8, right - 184) + "px";
+    menu.style.top = (innerHeight - bottom < 166 ? Math.max(8, top - 152) : bottom + 6) + "px";
+  });
+  function option(label, action) {
+    return button(label, () => {
+      menu.hidePopover();
+      action();
+    });
+  }
+  menu.append(option("Editar título e foto", () => openCut(cut)));
+  if (cut.photo) menu.append(option("Remover foto", () => deletePhoto(cut)));
+  const remove = option("Excluir corte", () => deleteCut(cut));
+  remove.classList.add("danger-option");
+  menu.append(remove);
+  options.append(toggle, menu);
+  const heading = element("div", "card-heading");
+  heading.append(element("h3", "", cut.name), options);
+  details.append(heading, element("p", "muted", cut.duration == null ? "Sem tempo registrado" : duration(cut.duration)));
   article.append(preview, details);
   return article;
 }
@@ -516,6 +556,27 @@ submit(categoryForm, $("#category-error"), async (data) => {
   notify(id ? "Categoria atualizada." : "Categoria adicionada.");
 });
 
+async function deletePhoto(cut) {
+  if (!confirm('Remover a foto de "' + cut.name + '"?')) return;
+  const destination = cloud;
+  let photo;
+  try {
+    await update((draft) => {
+      const current = draft.cuts.find((item) => item.id === cut.id);
+      if (!current?.photo) throw new Error("Este corte não tem mais uma foto.");
+      if (typeof cut.photo === "string" && current.photo !== cut.photo) {
+        throw new Error("A foto mudou em outro dispositivo. Confira a imagem e tente novamente.");
+      }
+      photo = current.photo;
+      current.photo = null;
+    });
+    removeCloudPhoto(photo, destination);
+    notify("Foto removida. O corte continua no portfólio.");
+  } catch (error) {
+    notify(message(error));
+  }
+}
+
 async function deleteCut(cut) {
   if (!confirm('Excluir o corte "' + cut.name + '"?')) return;
   const destination = cloud;
@@ -587,6 +648,17 @@ document.querySelectorAll("dialog").forEach((dialog) => {
     if (dialog.querySelector('button[type="submit"]').disabled) event.preventDefault();
   });
 });
+document.querySelectorAll('input[name="grid-size"]').forEach((control) => {
+  control.addEventListener("change", () => {
+    $("#gallery").dataset.grid = control.value;
+    update((draft) => { draft.gridSize = control.value; }).catch((error) => {
+      applyTheme();
+      notify(message(error));
+    });
+  });
+});
+window.addEventListener("resize", () => $(".cut-menu:popover-open")?.hidePopover());
+document.addEventListener("scroll", () => $(".cut-menu:popover-open")?.hidePopover(), { passive: true });
 for (const setting of ["theme", "accent"]) {
   $("#" + setting).addEventListener("change", (event) => {
     const value = event.target.value;

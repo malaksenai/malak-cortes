@@ -1,14 +1,14 @@
 {
   "id": "./",
-  "name": "Malak Cortes",
-  "short_name": "Malak Cortes",
+  "name": "Malak Du Corte",
+  "short_name": "Malak Du Corte",
   "description": "Portfólio e cronômetro para seus cortes.",
   "lang": "pt-BR",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f7f7fb",
-  "theme_color": "#171428",
+  "background_color": "#080c14",
+  "theme_color": "#050811",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }

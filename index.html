@@ -1,22 +1,22 @@
 <!doctype html>
-<html lang="pt-BR" data-theme="light" data-accent="roxo">
+<html lang="pt-BR" data-theme="dark" data-accent="azul" data-brand-theme="brand">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#171428">
+  <meta name="theme-color" content="#050811">
   <meta name="description" content="Organize seu portfólio e cronometre seus cortes.">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="stylesheet" href="./style.css">
   <script src="./app.js" defer></script>
-  <title>Malak Cortes</title>
+  <title>Malak Du Corte</title>
 </head>
 <body>
-  <section id="auth-screen" hidden aria-label="Acesso ao Malak Cortes">
+  <section id="auth-screen" hidden aria-label="Acesso ao Malak Du Corte">
     <div class="auth-cover">
-      <div class="brand"><span class="mark"><i data-icon="cut"></i></span> Malak <b>Cortes</b></div>
-      <div class="auth-emblem" aria-hidden="true"><i data-icon="cut"></i></div>
+      <div class="brand"><img class="brand-logo" src="./logo-fkl.webp" width="44" height="44" alt=""> Malak <b>Du Corte</b></div>
+      <div class="auth-emblem" aria-hidden="true"><img class="brand-logo" src="./logo-fkl.webp" width="384" height="384" alt=""></div>
       <div class="auth-cover-copy">
         <strong>Seu trabalho, corte por corte.</strong>
         <p>Guarde suas fotos, organize os estilos e acompanhe o tempo de cada atendimento.</p>
@@ -24,7 +24,7 @@
     </div>
     <div class="auth-content">
       <div class="auth-card">
-        <div class="brand auth-mobile-brand"><span class="mark"><i data-icon="cut"></i></span> Malak <b>Cortes</b></div>
+        <div class="brand auth-mobile-brand"><img class="brand-logo" src="./logo-fkl.webp" width="44" height="44" alt=""> Malak <b>Du Corte</b></div>
         <form id="login-form" class="auth-form">
           <div><h1>Entrar</h1><p class="muted">Acesse seu portfólio.</p></div>
           <label>E-mail<input name="email" type="email" autocomplete="username" placeholder="seu@email.com" required></label>
@@ -50,7 +50,7 @@
     </div>
   </section>
   <aside class="sidebar">
-    <a class="brand" href="#portfolio"><span class="mark"><i data-icon="cut"></i></span> Malak <b>Cortes</b></a>
+    <a class="brand" href="#portfolio"><img class="brand-logo" src="./logo-fkl.webp" width="44" height="44" alt=""> Malak <b>Du Corte</b></a>
     <nav aria-label="Menu principal" class="navigation">
       <a href="#portfolio"><i data-icon="grid"></i> Portfólio</a>
       <a href="#cronometro"><i data-icon="timer"></i> Cronômetro</a>
@@ -60,7 +60,7 @@
   </aside>
   <div class="workspace">
     <header class="topbar">
-      <a class="brand mobile-brand" href="#portfolio"><span class="mark"><i data-icon="cut"></i></span> Malak <b>Cortes</b></a>
+      <a class="brand mobile-brand" href="#portfolio"><img class="brand-logo" src="./logo-fkl.webp" width="44" height="44" alt=""> Malak <b>Du Corte</b></a>
       <span id="breadcrumb"></span>
       <div class="actions"><button id="logout" type="button" hidden>Sair</button><button id="quick-theme" class="icon-button" type="button" aria-label="Alternar tema"></button></div>
     </header>
@@ -78,8 +78,14 @@
         <div class="panel filters">
           <label class="search"><i data-icon="search"></i><input id="search" type="search" placeholder="Buscar pelo nome do corte" aria-label="Buscar pelo nome do corte"></label>
           <select id="filter" aria-label="Filtrar por categoria"></select>
+          <fieldset class="grid-options">
+            <legend class="sr-only">Tamanho das fotos</legend>
+            <label title="Fotos compactas"><input type="radio" name="grid-size" value="compact"><i data-icon="grid"></i><span class="sr-only">Compacta</span></label>
+            <label title="Fotos médias"><input type="radio" name="grid-size" value="medium"><i data-icon="columns"></i><span class="sr-only">Média</span></label>
+            <label title="Fotos grandes"><input type="radio" name="grid-size" value="large" checked><i data-icon="square"></i><span class="sr-only">Grande</span></label>
+          </fieldset>
         </div>
-        <div id="gallery"></div>
+        <div id="gallery" data-grid="large"></div>
       </section>
       <section id="cronometro" hidden>
         <div class="heading"><div><h1>Cronômetro</h1><p>Meça a duração e vincule o tempo a um corte do seu portfólio.</p></div></div>
@@ -103,7 +109,7 @@
       <section id="aparencia" hidden>
         <div class="heading"><div><h1>Aparência</h1><p>Escolha o tema e a cor de destaque do aplicativo.</p></div></div>
         <div class="panel settings">
-          <label>Tema<select id="theme"><option value="light">Claro</option><option value="dark">Escuro</option><option value="system">Sistema</option></select></label>
+          <label>Tema<select id="theme"><option value="brand">Malak Du Corte · Azul neon</option><option value="celebration">Especial · Fim de ano</option><option value="light">Claro</option><option value="dark">Escuro</option><option value="system">Sistema</option></select></label>
           <label>Cor de destaque<select id="accent"><option value="roxo">Roxo</option><option value="azul">Azul</option><option value="verde">Verde</option><option value="laranja">Laranja</option></select></label>
         </div>
       </section>
