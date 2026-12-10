@@ -152,6 +152,11 @@ function notify(message) {
   const notice = $("#notice");
   notice.textContent = message;
   notice.hidden = false;
+  if (!reducedMotion.matches) {
+    notice.getAnimations().forEach((animation) => animation.cancel());
+    notice.animate([{ opacity: 0, translate: "0 8px" }, { opacity: 1, translate: "0 0" }],
+      { duration: 210, easing: "ease-out" });
+  }
   clearTimeout(noticeTimeout);
   noticeTimeout = setTimeout(() => { notice.hidden = true; }, 4500);
 }
@@ -167,8 +172,16 @@ function page() {
   return Object.hasOwn(pages, requested) ? requested : "portfolio";
 }
 
+let previousPage;
+const tabOrder = Object.keys(pages);
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
 function route() {
   const active = page();
+  if (active === previousPage) return;
+  const direction = previousPage ? Math.sign(tabOrder.indexOf(active) - tabOrder.indexOf(previousPage)) : 0;
+  document.documentElement.style.setProperty("--tab-enter-x", direction * 16 + "px");
+  previousPage = active;
   for (const [id, label] of Object.entries(pages)) {
     $("#" + id).hidden = id !== active;
     const link = $('.navigation a[href="#' + id + '"]');
@@ -181,6 +194,33 @@ function route() {
     }
   }
 }
+
+const pressTargets = ".navigation a, button, .grid-options label, .brand[href]";
+
+function showPress(event) {
+  if (reducedMotion.matches || event.button !== 0) return;
+  const target = event.target.closest(pressTargets);
+  if (!target || target.matches(":disabled")) return;
+  const { left, top, width, height } = target.getBoundingClientRect();
+  const x = event.type === "click" ? width / 2 : event.clientX - left;
+  const y = event.type === "click" ? height / 2 : event.clientY - top;
+  const size = 2 * Math.hypot(Math.max(x, width - x), Math.max(y, height - y));
+  target.querySelector(".press-feedback")?.remove();
+  const wave = document.createElement("span");
+  wave.className = "press-feedback";
+  wave.setAttribute("aria-hidden", "true");
+  wave.style.setProperty("--press-x", x + "px");
+  wave.style.setProperty("--press-y", y + "px");
+  wave.style.setProperty("--press-size", size + "px");
+  target.append(wave);
+  wave.addEventListener("animationend", () => wave.remove(), { once: true });
+  setTimeout(() => wave.remove(), 500);
+}
+
+document.addEventListener("pointerdown", showPress);
+document.addEventListener("click", (event) => {
+  if (event.detail === 0) showPress(event);
+});
 
 function applyTheme() {
   const setting = state.theme;

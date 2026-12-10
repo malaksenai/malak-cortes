@@ -335,3 +335,59 @@ dialog[open]::backdrop { animation: backdrop-in .22s ease-out both; }
   #gallery[data-grid="compact"] .card-details { padding: 8px; gap: 3px; }
   #gallery[data-grid="compact"] .card-heading h3 { font-size: 13px; }
 }
+
+/* Feedback de interação e transições de navegação */
+.navigation a, button, .grid-options label, .brand[href] { position: relative; overflow: hidden; }
+.press-feedback {
+  position: absolute;
+  z-index: 1;
+  left: var(--press-x);
+  top: var(--press-y);
+  width: var(--press-size);
+  height: var(--press-size);
+  border-radius: 50%;
+  background: currentColor;
+  pointer-events: none;
+  animation: press-wave .38s ease-out both;
+}
+@keyframes press-wave {
+  from { opacity: .2; transform: translate(-50%, -50%) scale(.04); }
+  to { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+}
+.navigation a:active, .grid-options label:active { transform: scale(.96); }
+.navigation a[aria-current="page"]::before { animation: tab-marker .28s var(--ease) both; }
+.navigation a[aria-current="page"] i { animation: tab-icon .34s var(--ease) both; }
+@keyframes tab-marker {
+  from { opacity: .15; scale: .45; }
+  to { opacity: 1; scale: 1; }
+}
+@keyframes tab-icon {
+  40% { transform: translateY(-3px) scale(1.12); }
+}
+main > section:not([hidden]) { animation: tab-in .32s var(--ease) both; }
+@keyframes tab-in {
+  from { opacity: 0; transform: translate(var(--tab-enter-x, 0), 7px); }
+  to { opacity: 1; transform: translate(0, 0); }
+}
+main > section:not([hidden]) > .heading { animation: enter-view .29s var(--ease) both; }
+main > section:not([hidden]) > :is(.stats, .stopwatch, .listing, .settings) {
+  animation: enter-view .34s var(--ease) 35ms both;
+}
+main > section:not([hidden]) > :is(.filters, .stopwatch + .settings) { animation-delay: 65ms; }
+main > section:not([hidden]) > .filters { animation: enter-view .34s var(--ease) 65ms both; }
+body:has(.workspace:not([hidden])) .topbar,
+body:has(.workspace:not([hidden])) .sidebar { animation: frame-in .28s ease-out both; }
+@keyframes frame-in { from { opacity: 0; } }
+.grid-options label { transition: background-color .2s, color .2s, transform .18s var(--ease); }
+.grid-options label:has(:checked) i { animation: tab-icon .26s var(--ease) both; }
+input:focus, select:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent); }
+.cut-menu button:hover, .cut-menu button:focus-visible { background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+dialog[open] { animation: dialog-in .24s var(--ease) both; }
+@keyframes dialog-in {
+  from { opacity: 0; transform: translateY(8px) scale(.975); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+#notice:not([hidden]) { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .navigation a:active, .grid-options label:active { transform: none; }
+}
