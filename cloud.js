@@ -44,6 +44,17 @@ export function cloudPortfolio(userId, defaults) {
       return path;
     },
     async download(path) {
+      if (path.startsWith("passado:")) {
+        const { data, error } = await supabase.from("malak_theme_backgrounds")
+          .select("jpeg_base64")
+          .eq("user_id", userId)
+          .eq("tab", path.slice("passado:".length))
+          .maybeSingle();
+        if (error) throw error;
+        if (!data) return null;
+        const bytes = Uint8Array.from(atob(data.jpeg_base64), (character) => character.charCodeAt(0));
+        return new Blob([bytes], { type: "image/jpeg" });
+      }
       const { data, error } = await photos.download(path);
       if (error) throw error;
       return data;

@@ -125,6 +125,7 @@ function photoUrl(photo) {
     const entry = {};
     entry.promise = destination.download(photo).then((blob) => {
       if (cloud !== destination || cloudPhotos.get(photo) !== entry) throw new Error("Foto indisponível.");
+      if (!blob) return null;
       entry.url = URL.createObjectURL(blob);
       return entry.url;
     }).catch((error) => {
@@ -231,7 +232,9 @@ document.addEventListener("click", (event) => {
 
 async function renderSecretBackground() {
   const tab = page() === "aparencia" ? "categorias" : page();
-  const photo = state.theme === "secret" ? state.secretPhotos?.[tab] : null;
+  const photo = state.theme === "secret"
+    ? state.secretPhotos?.[tab] || (cloud ? "passado:" + tab : null)
+    : null;
   if (photo && secretSource === photo) return;
   secretSource = photo;
   const request = ++secretRequest;
@@ -242,7 +245,7 @@ async function renderSecretBackground() {
   if (!photo) return;
   try {
     const url = typeof photo === "string" ? await photoUrl(photo) : (secretLocalUrl = URL.createObjectURL(photo));
-    if (request !== secretRequest) return;
+    if (request !== secretRequest || !url) return;
     secretBackground.src = url;
     await secretBackground.decode();
     if (request === secretRequest) secretBackground.parentElement.hidden = false;
