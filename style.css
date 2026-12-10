@@ -391,3 +391,27 @@ dialog[open] { animation: dialog-in .24s var(--ease) both; }
 @media (prefers-reduced-motion: reduce) {
   .navigation a:active, .grid-options label:active { transform: none; }
 }
+
+.card img { -webkit-touch-callout: none; user-select: none; }
+#photo-dialog {
+  width: min(1040px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  background: var(--panel);
+}
+.photo-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+}
+.photo-dialog-header h2 { overflow-wrap: anywhere; }
+#photo-status { padding: 16px; }
+#photo-full {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: calc(100dvh - 108px);
+  object-fit: contain;
+  background: #050811;
+}

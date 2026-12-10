@@ -117,6 +117,14 @@
       </section>
     </main>
   </div>
+  <dialog id="photo-dialog" aria-labelledby="photo-title">
+    <header class="photo-dialog-header">
+      <h2 id="photo-title"></h2>
+      <button type="button" data-close aria-label="Fechar imagem" autofocus>Fechar</button>
+    </header>
+    <p id="photo-status" role="status" hidden></p>
+    <img id="photo-full" alt="" hidden>
+  </dialog>
   <dialog id="cut-dialog" aria-labelledby="cut-title">
     <form id="cut-form">
       <h2 id="cut-title">Novo corte</h2>

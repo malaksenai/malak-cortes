@@ -310,12 +310,90 @@ function loadCardPhoto(image, photo) {
   });
 }
 
+const photoDialog = $("#photo-dialog");
+const fullPhoto = $("#photo-full");
+const photoStatus = $("#photo-status");
+let fullPhotoUrl;
+let photoRequest = 0;
+
+async function expandPhoto(cut) {
+  const request = ++photoRequest;
+  if (fullPhotoUrl) URL.revokeObjectURL(fullPhotoUrl);
+  fullPhotoUrl = null;
+  fullPhoto.removeAttribute("src");
+  fullPhoto.hidden = true;
+  fullPhoto.alt = cut.name;
+  $("#photo-title").textContent = cut.name;
+  photoStatus.textContent = "Carregando imagem…";
+  photoStatus.hidden = false;
+  if (!photoDialog.open) photoDialog.showModal();
+  try {
+    const url = typeof cut.photo === "string"
+      ? await photoUrl(cut.photo)
+      : (fullPhotoUrl = URL.createObjectURL(cut.photo));
+    if (!photoDialog.open || request !== photoRequest) return;
+    fullPhoto.src = url;
+    await fullPhoto.decode();
+    if (!photoDialog.open || request !== photoRequest) return;
+    photoStatus.hidden = true;
+    fullPhoto.hidden = false;
+  } catch {
+    if (photoDialog.open && request === photoRequest) photoStatus.textContent = "Não foi possível abrir esta imagem.";
+  }
+}
+
+photoDialog.addEventListener("close", () => {
+  if (photoDialog.open) return;
+  photoRequest++;
+  fullPhoto.removeAttribute("src");
+  if (fullPhotoUrl) URL.revokeObjectURL(fullPhotoUrl);
+  fullPhotoUrl = null;
+});
+
+function listenForPhotoHold(image, cut) {
+  let press;
+  function cancel() {
+    clearTimeout(press?.timer);
+    press = null;
+  }
+  image.addEventListener("pointerdown", (event) => {
+    cancel();
+    if (event.pointerType !== "touch" || !event.isPrimary) return;
+    press = {
+      id: event.pointerId, x: event.clientX, y: event.clientY,
+      timer: setTimeout(() => {
+        if (image.isConnected && !image.closest("section").hidden) void expandPhoto(cut);
+      }, 500)
+    };
+  });
+  image.addEventListener("pointermove", (event) => {
+    if (press?.id === event.pointerId && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 10) cancel();
+  });
+  for (const name of ["pointerup", "pointercancel", "lostpointercapture"]) {
+    image.addEventListener(name, (event) => {
+      if (press?.id === event.pointerId) cancel();
+    });
+  }
+  image.addEventListener("contextmenu", (event) => {
+    if (event.pointerType === "touch" || press) event.preventDefault();
+  });
+}
+
+function positionCutMenu(menu) {
+  const { right, bottom, top } = menu.previousElementSibling.getBoundingClientRect();
+  const menuHeight = menu.children.length * 42 + 12;
+  menu.style.left = Math.max(8, right - 184) + "px";
+  menu.style.top = (innerHeight - bottom < menuHeight + 14 ? Math.max(8, top - menuHeight - 6) : bottom + 6) + "px";
+}
+
 function card(cut) {
   const article = element("article", "panel card");
   const preview = element(cut.photo ? "img" : "div", cut.photo ? "" : "placeholder");
   if (cut.photo) {
     preview.alt = cut.name;
     preview.decoding = "async";
+    preview.draggable = false;
+    listenForPhotoHold(preview, cut);
     preview.addEventListener("load", () => preview.classList.add("photo-ready"), { once: true });
     pendingPhotos.set(article, cut.photo);
   } else {
@@ -336,10 +414,7 @@ function card(cut) {
   menu.addEventListener("beforetoggle", ({ newState }) => {
     const open = newState === "open";
     toggle.setAttribute("aria-expanded", String(open));
-    if (!open) return;
-    const { right, bottom, top } = toggle.getBoundingClientRect();
-    menu.style.left = Math.max(8, right - 184) + "px";
-    menu.style.top = (innerHeight - bottom < 166 ? Math.max(8, top - 152) : bottom + 6) + "px";
+    if (open) positionCutMenu(menu);
   });
   function option(label, action) {
     return button(label, () => {
@@ -348,7 +423,13 @@ function card(cut) {
     });
   }
   menu.append(option("Editar título e foto", () => openCut(cut)));
-  if (cut.photo) menu.append(option("Remover foto", () => deletePhoto(cut)));
+  if (cut.photo) {
+    menu.prepend(option("Expandir imagem", () => {
+      toggle.focus({ preventScroll: true });
+      void expandPhoto(cut);
+    }));
+    menu.append(option("Remover foto", () => deletePhoto(cut)));
+  }
   const remove = option("Excluir corte", () => deleteCut(cut));
   remove.classList.add("danger-option");
   menu.append(remove);
@@ -685,7 +766,7 @@ $("#cut-dialog").addEventListener("close", () => cutPreview(null));
 document.querySelectorAll("dialog").forEach((dialog) => {
   dialog.querySelector("[data-close]").addEventListener("click", () => dialog.close());
   dialog.addEventListener("cancel", (event) => {
-    if (dialog.querySelector('button[type="submit"]').disabled) event.preventDefault();
+    if (dialog.querySelector('button[type="submit"]')?.disabled) event.preventDefault();
   });
 });
 document.querySelectorAll('input[name="grid-size"]').forEach((control) => {
@@ -697,8 +778,16 @@ document.querySelectorAll('input[name="grid-size"]').forEach((control) => {
     });
   });
 });
-window.addEventListener("resize", () => $(".cut-menu:popover-open")?.hidePopover());
-document.addEventListener("scroll", () => $(".cut-menu:popover-open")?.hidePopover(), { passive: true });
+function repositionOpenCutMenu() {
+  const menu = $(".cut-menu:popover-open");
+  if (!menu) return;
+  const { bottom, top } = menu.previousElementSibling.getBoundingClientRect();
+  if (bottom < 0 || top > innerHeight) menu.hidePopover();
+  else positionCutMenu(menu);
+}
+
+window.addEventListener("resize", repositionOpenCutMenu);
+document.addEventListener("scroll", repositionOpenCutMenu, { passive: true });
 for (const setting of ["theme", "accent"]) {
   $("#" + setting).addEventListener("change", (event) => {
     const value = event.target.value;
