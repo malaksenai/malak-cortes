@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="light" data-accent="roxo">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171428">
+  <meta name="description" content="Organize seu portfólio e cronometre seus cortes.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./app.js" defer></script>
+  <title>Malak Cortes</title>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#portfolio"><span class="mark"><i data-icon="cut"></i></span> Malak <b>Cortes</b></a>
+    <nav aria-label="Menu principal" class="navigation">
+      <a href="#portfolio"><i data-icon="grid"></i> Portfólio</a>
+      <a href="#cronometro"><i data-icon="timer"></i> Cronômetro</a>
+      <a href="#categorias"><i data-icon="tags"></i> Categorias</a>
+      <a href="#aparencia"><i data-icon="palette"></i> Aparência</a>
+    </nav>
+  </aside>
+  <div class="workspace">
+    <header class="topbar">
+      <a class="brand mobile-brand" href="#portfolio"><span class="mark"><i data-icon="cut"></i></span> Malak <b>Cortes</b></a>
+      <span id="breadcrumb"></span>
+      <button id="quick-theme" class="icon-button" type="button" aria-label="Alternar tema"></button>
+    </header>
+    <main id="main">
+      <section id="portfolio">
+        <div class="heading">
+          <div><h1>Portfólio</h1><p>Organize seus cortes por nome e tipo.</p></div>
+          <button class="primary" id="new-cut" type="button"><i data-icon="plus"></i> Novo corte</button>
+        </div>
+        <div class="stats">
+          <div class="panel stat"><span class="tile"><i data-icon="cut"></i></span><div><span>Cortes cadastrados</span><strong id="cut-count">0</strong></div></div>
+          <div class="panel stat"><span class="tile teal"><i data-icon="tags"></i></span><div><span>Categorias</span><strong id="category-count">0</strong></div></div>
+          <div class="panel stat"><span class="tile amber"><i data-icon="timer"></i></span><div><span>Tempo médio registrado</span><strong id="average">—</strong></div></div>
+        </div>
+        <div class="panel filters">
+          <label class="search"><i data-icon="search"></i><input id="search" type="search" placeholder="Buscar pelo nome do corte" aria-label="Buscar pelo nome do corte"></label>
+          <select id="filter" aria-label="Filtrar por categoria"></select>
+        </div>
+        <div id="gallery"></div>
+      </section>
+      <section id="cronometro" hidden>
+        <div class="heading"><div><h1>Cronômetro</h1><p>Meça a duração e vincule o tempo a um corte do seu portfólio.</p></div></div>
+        <div class="panel stopwatch">
+          <span class="tile"><i data-icon="timer"></i></span>
+          <p id="timer-state">Pronto para iniciar</p>
+          <div id="elapsed" role="timer">00:00:00</div>
+          <div class="actions center"><button id="toggle-timer" class="primary" type="button">Iniciar</button><button id="reset-timer" type="button">Zerar</button></div>
+        </div>
+        <form id="link-time" class="panel settings">
+          <h2>Vincular tempo</h2>
+          <label>Corte do portfólio<select id="target-cut" required></select></label>
+          <p id="time-help" class="muted"></p>
+          <button class="primary" type="submit" id="save-time">Salvar tempo no corte</button>
+        </form>
+      </section>
+      <section id="categorias" hidden>
+        <div class="heading"><div><h1>Categorias</h1><p>Personalize os tipos de corte usados no portfólio.</p></div><button id="new-category" class="primary" type="button"><i data-icon="plus"></i> Nova categoria</button></div>
+        <div id="category-list" class="panel listing"></div>
+      </section>
+      <section id="aparencia" hidden>
+        <div class="heading"><div><h1>Aparência</h1><p>Escolha o tema e a cor de destaque do aplicativo.</p></div></div>
+        <div class="panel settings">
+          <label>Tema<select id="theme"><option value="light">Claro</option><option value="dark">Escuro</option><option value="system">Sistema</option></select></label>
+          <label>Cor de destaque<select id="accent"><option value="roxo">Roxo</option><option value="azul">Azul</option><option value="verde">Verde</option><option value="laranja">Laranja</option></select></label>
+        </div>
+      </section>
+    </main>
+  </div>
+  <dialog id="cut-dialog" aria-labelledby="cut-title">
+    <form id="cut-form">
+      <h2 id="cut-title">Novo corte</h2>
+      <label>Nome do corte<input name="name" required maxlength="80" placeholder="Ex.: Low fade com risca"></label>
+      <label>Categoria<select name="category" required></select></label>
+      <label>Foto do corte<input name="photo" type="file" accept="image/*"></label>
+      <img id="photo-preview" alt="Prévia da foto do corte" hidden>
+      <label id="remove-photo-row" class="check" hidden><input name="removePhoto" type="checkbox"> Remover foto atual</label>
+      <p id="cut-error" class="error" role="alert" hidden></p>
+      <div class="actions"><button type="button" data-close>Cancelar</button><button class="primary" type="submit">Salvar corte</button></div>
+    </form>
+  </dialog>
+  <dialog id="category-dialog" aria-labelledby="category-title">
+    <form id="category-form">
+      <h2 id="category-title">Nova categoria</h2>
+      <label>Nome da categoria<input name="name" required maxlength="40" placeholder="Ex.: Degradê"></label>
+      <label>Cor da categoria<input name="color" type="color" value="#7350d8"></label>
+      <p id="category-error" class="error" role="alert" hidden></p>
+      <div class="actions"><button type="button" data-close>Cancelar</button><button class="primary" type="submit">Salvar categoria</button></div>
+    </form>
+  </dialog>
+  <p id="notice" role="status" hidden></p>
+</body>
+</html>
