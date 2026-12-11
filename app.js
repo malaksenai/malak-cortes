@@ -203,7 +203,7 @@ function route() {
   document.documentElement.dataset.page = active;
   for (const [id, label] of Object.entries(pages)) {
     $("#" + id).hidden = id !== active;
-    const link = id === "aparencia" ? $("#settings-appearance") : $('.navigation a[href="#' + id + '"]');
+    const link = $('.navigation a[href="#' + id + '"], .topbar a[href="#' + id + '"]');
     if (id === active) {
       link.setAttribute("aria-current", "page");
       $("#breadcrumb").textContent = label;
@@ -1095,7 +1095,7 @@ async function syncSession(user) {
   adminRequest++;
   $("#admin-accounts").replaceChildren();
   $("#admin-status").textContent = "";
-  $('.navigation a[href="#admin"]').hidden = true;
+  $("#admin-shortcut").hidden = true;
   unlockedPast = false;
   appearanceClicks = 0;
   secretForm.reset();
@@ -1119,7 +1119,7 @@ async function syncSession(user) {
     const [next, allowed] = await Promise.all([destination.read(), isAdmin]);
     if (request !== cloudLoad) return;
     canAdmin = allowed;
-    $('.navigation a[href="#admin"]').hidden = !canAdmin;
+    $("#admin-shortcut").hidden = !canAdmin;
     cloud = destination;
     state = next;
     render();

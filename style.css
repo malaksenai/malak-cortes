@@ -499,9 +499,6 @@ dialog[open] { animation: dialog-in .24s var(--ease) both; }
 .account-list :is(th,td) { text-align: start; padding: 12px; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
 .account-list tbody tr:last-child td { border-bottom: 0; }
 #admin-status { margin-bottom: 12px; }
-@media (max-width: 720px) {
-  .navigation:has(a[href="#admin"]:not([hidden])) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-}
 
 .package-plans, .package-filter { margin-bottom: 18px; }
 .package-plans .settings { gap: 9px; overflow-wrap: anywhere; }
@@ -592,4 +589,11 @@ dialog[open] { animation: dialog-in .24s var(--ease) both; }
   .topbar .brand { gap: 4px; font-size: 15px; }
   .topbar .brand-logo { width: 32px; height: 32px; }
   .header-actions { gap: 4px; }
+}
+
+.header-admin { display: inline-flex; align-items: center; min-height: 36px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 8px; font-size: .72rem; font-weight: 650; white-space: nowrap; }
+.header-admin:hover, .header-admin[aria-current="page"] { color: var(--accent); border-color: var(--accent); }
+@media (max-width: 415px) {
+  .topbar:has(.header-admin:not([hidden])) { flex-wrap: wrap; gap: 4px; padding-block: 6px; }
+  .topbar:has(.header-admin:not([hidden])) .header-actions { margin-inline-start: auto; }
 }
