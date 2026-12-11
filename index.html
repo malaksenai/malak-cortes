@@ -145,6 +145,11 @@
           </div>
           <button type="button" id="agenda-today">Hoje</button>
         </div>
+        <details id="agenda-client-directory" class="panel settings agenda-directory">
+          <summary>Clientes salvos <span id="agenda-client-count" class="muted"></span></summary>
+          <label>Buscar cliente<input id="agenda-client-search" type="search" placeholder="Nome do cliente" autocomplete="off"></label>
+          <div id="agenda-client-list"></div>
+        </details>
         <div id="agenda-calendar"></div>
         <section id="agenda-selected" class="panel settings" hidden>
           <div class="agenda-day-heading"><h2 id="agenda-selected-date"></h2><button type="button" id="agenda-selected-add">Marcar neste dia</button></div>
@@ -201,7 +206,11 @@
   <dialog id="appointment-dialog" aria-labelledby="appointment-title">
     <form id="appointment-form">
       <h2 id="appointment-title">Marcar corte</h2>
-      <label>Nome do cliente<input name="customer" maxlength="100" required autocomplete="off"></label>
+      <label>Cliente<select name="client" required></select></label>
+      <div id="appointment-new-client" hidden>
+        <label>Nome do novo cliente<input name="customer" maxlength="100" autocomplete="off"></label>
+        <label>WhatsApp com DDD (opcional)<input name="phone" type="tel" maxlength="24" placeholder="Ex.: (19) 99999-9999"></label>
+      </div>
       <label>Tipo de corte<input name="cut" maxlength="80" autocomplete="off" placeholder="Ex.: Degradê"></label>
       <label>Data<input name="date" type="date" min="0001-01-01" max="9999-12-31" required></label>
       <label>Horário<input name="time" type="time" required></label>

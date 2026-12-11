@@ -30,6 +30,31 @@ function validDate(iso) {
     && Number.isFinite(asDate(iso).getTime()) && isoDate(asDate(iso)) === iso;
 }
 
+const newClient = "new-client";
+const nameKey = (name) => name.trim().normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("pt-BR");
+
+function availableClients(state) {
+  const saved = state.agendaClients || [];
+  const knownNames = new Set(saved.map((client) => nameKey(client.name)));
+  const clients = [...saved];
+  for (const entry of state.appointments || []) {
+    const key = nameKey(entry.customer);
+    if (!key || knownNames.has(key)) continue;
+    knownNames.add(key);
+    clients.push({ id: "legacy:" + key, name: entry.customer, phone: "" });
+  }
+  return clients.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+}
+
+function normalizePhone(value) {
+  if (!value.trim()) return "";
+  if (!/^[+()\d .-]+$/.test(value)) throw new Error("Informe um WhatsApp válido com DDD.");
+  let digits = value.replace(/\D/g, "");
+  if (/^55\d{10,11}$/.test(digits)) digits = digits.slice(2);
+  if (!/^[1-9]\d{9,10}$/.test(digits)) throw new Error("Informe um WhatsApp válido com DDD.");
+  return "55" + digits;
+}
+
 export function initAgenda({ $, getState, update, submit, notify, element, button }) {
   let selected = today();
   let mode = "week";
@@ -37,17 +62,62 @@ export function initAgenda({ $, getState, update, submit, notify, element, butto
   const calendar = $("#agenda-calendar");
   const form = $("#appointment-form");
 
+  function renderClients() {
+    const list = $("#agenda-client-list");
+    const clients = availableClients(getState());
+    const query = nameKey($("#agenda-client-search").value);
+    $("#agenda-client-count").textContent = "(" + clients.length + ")";
+    list.replaceChildren();
+    const matches = clients.filter((client) => nameKey(client.name).includes(query));
+    if (!matches.length) {
+      list.append(element("p", "muted", query ? "Nenhum cliente encontrado." : "Os clientes aparecem aqui depois de marcar um corte."));
+      return;
+    }
+    for (const client of matches) {
+      const row = element("div", "agenda-directory-row");
+      row.append(element("strong", "", client.name));
+      if (/^55\d{10,11}$/.test(client.phone)) {
+        const contact = element("a", "visitor-action", "Chamar no WhatsApp");
+        contact.href = "https://wa.me/" + client.phone;
+        contact.target = "_blank";
+        contact.rel = "noopener noreferrer";
+        contact.setAttribute("aria-label", "Chamar " + client.name + " no WhatsApp");
+        row.append(contact);
+      }
+      list.append(row);
+    }
+  }
+
+  function toggleNewClient() {
+    const adding = form.elements.client.value === newClient;
+    $("#appointment-new-client").hidden = !adding;
+    form.elements.customer.required = adding;
+    form.elements.customer.disabled = !adding;
+    form.elements.phone.disabled = !adding;
+  }
+
   function openAppointment(date, appointment) {
     editingId = appointment?.id;
     form.reset();
     $("#appointment-title").textContent = appointment ? "Editar horário" : "Marcar corte";
     $("#appointment-error").hidden = true;
     form.elements.date.value = date;
+    const clients = availableClients(getState());
+    form.elements.client.replaceChildren(
+      new Option("Selecione um cliente", ""),
+      ...clients.map((client) => new Option(client.name, client.id)),
+      new Option("+ Cadastrar novo cliente", newClient)
+    );
+    if (!clients.length) form.elements.client.value = newClient;
     if (appointment) {
-      form.elements.customer.value = appointment.customer;
+      const previous = clients.find((client) => client.id === appointment.clientId)
+        || clients.find((client) => nameKey(client.name) === nameKey(appointment.customer));
+      form.elements.client.value = previous?.id || newClient;
+      form.elements.customer.value = previous ? "" : appointment.customer;
       form.elements.cut.value = appointment.cut;
       form.elements.time.value = appointment.time;
     }
+    toggleNewClient();
     $("#appointment-dialog").showModal();
   }
 
@@ -63,6 +133,7 @@ export function initAgenda({ $, getState, update, submit, notify, element, butto
   }
 
   function render() {
+    renderClients();
     if (!validDate(selected)) selected = today();
     const current = today();
     const byDate = new Map();
@@ -143,22 +214,43 @@ export function initAgenda({ $, getState, update, submit, notify, element, butto
   $("#new-appointment").addEventListener("click", () => openAppointment(selected));
   $("#agenda-selected-add").addEventListener("click", () => openAppointment(selected));
 
+  form.elements.client.addEventListener("change", () => {
+    toggleNewClient();
+    if (form.elements.client.value === newClient) form.elements.customer.focus();
+  });
+  $("#agenda-client-search").addEventListener("input", renderClients);
+
   submit(form, $("#appointment-error"), async (data) => {
     const id = editingId;
-    const customer = data.get("customer").trim();
+    const selectedClient = data.get("client");
+    const name = data.get("customer")?.trim();
+    const phone = selectedClient === newClient ? normalizePhone(data.get("phone") || "") : "";
     const cut = data.get("cut").trim();
     const date = data.get("date");
     const time = data.get("time");
-    if (!customer) throw new Error("Informe o nome do cliente.");
+    if (selectedClient === newClient && !name) throw new Error("Informe o nome do cliente.");
     if (!validDate(date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) {
       throw new Error("Informe uma data e um horário válidos.");
     }
     await update((draft) => {
+      const clients = draft.agendaClients ??= [];
+      const options = availableClients(draft);
+      let client = options.find((item) => item.id === selectedClient);
+      if (selectedClient === newClient) {
+        client = clients.find((item) => nameKey(item.name) === nameKey(name) && (item.phone === phone || !item.phone));
+        if (client && phone) client.phone = phone;
+        client ||= { id: crypto.randomUUID(), name, phone };
+      }
+      if (!client) throw new Error("Selecione um cliente disponível.");
+      if (client.id.startsWith("legacy:")) client = { ...client, id: crypto.randomUUID() };
+      if (!clients.some((item) => item.id === client.id)) clients.push(client);
+
       const entries = draft.appointments ??= [];
       const entry = entries.find((item) => item.id === id);
       if (id && !entry) throw new Error("Este horário já não está disponível.");
-      if (entry) Object.assign(entry, { customer, cut, date, time });
-      else entries.push({ id: crypto.randomUUID(), customer, cut, date, time });
+      const fields = { clientId: client.id, customer: client.name, cut, date, time };
+      if (entry) Object.assign(entry, fields);
+      else entries.push({ id: crypto.randomUUID(), ...fields });
     });
     selected = date;
     render();

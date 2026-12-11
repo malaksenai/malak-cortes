@@ -545,3 +545,11 @@ dialog[open] { animation: dialog-in .24s var(--ease) both; }
   .agenda-navigation { order: 1; flex-basis: 100%; }
   .navigation a { font-size: 9px; }
 }
+
+.agenda-directory { margin-bottom: 16px; }
+.agenda-directory summary { font-weight: 700; cursor: pointer; }
+.agenda-directory label { margin-top: 12px; }
+#agenda-client-list { margin-top: 10px; }
+.agenda-directory-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 8px 0; overflow-wrap: anywhere; }
+.agenda-directory-row + .agenda-directory-row { border-top: 1px solid var(--border); }
+#appointment-new-client { display: grid; gap: 12px; }
