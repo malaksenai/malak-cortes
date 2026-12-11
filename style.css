@@ -591,7 +591,7 @@ dialog[open] { animation: dialog-in .24s var(--ease) both; }
   .header-actions { gap: 4px; }
 }
 
-.header-admin { display: inline-grid; place-content: center; justify-items: center; flex: 0 0 auto; width: 44px; min-height: 42px; padding: 2px; font-size: .65rem; line-height: 1.05; font-weight: 700; white-space: nowrap; }
+.header-admin { display: inline-grid; place-content: center; justify-items: center; flex: 0 0 auto; width: 44px; min-height: 42px; padding: 2px; border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border)); border-radius: 10px; font-size: .65rem; line-height: 1.05; font-weight: 700; white-space: nowrap; }
 .header-admin:hover, .header-admin[aria-current="page"] { color: var(--accent); border-color: var(--accent); }
 @media (max-width: 415px) {
   .topbar:has(.header-admin:not([hidden])) { flex-wrap: wrap; gap: 4px; padding-block: 6px; }
