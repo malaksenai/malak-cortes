@@ -73,6 +73,7 @@
       <a href="#portfolio"><i data-icon="grid"></i> Portfólio</a>
       <a href="#cronometro"><i data-icon="timer"></i> Cronômetro</a>
       <a href="#categorias"><i data-icon="tags"></i> Categorias</a>
+      <a href="#agenda"><i data-icon="calendar"></i> Agenda</a>
       <a href="#pacotes"><i data-icon="package"></i> Pacotes</a>
       <a href="#aparencia"><i data-icon="palette"></i> Aparência</a>
       <a href="#admin" hidden><i data-icon="grid"></i> Admin</a>
@@ -127,6 +128,29 @@
         <div class="heading"><div><h1>Categorias</h1><p>Personalize os tipos de corte usados no portfólio.</p></div><button id="new-category" class="primary" type="button"><i data-icon="plus"></i> Nova categoria</button></div>
         <div id="category-list" class="panel listing"></div>
       </section>
+      <section id="agenda" hidden>
+        <div class="heading">
+          <div><h1>Agenda</h1><p>Acompanhe seus horários e marque cortes.</p></div>
+          <button type="button" id="new-appointment" class="primary"><i data-icon="plus"></i> Marcar corte</button>
+        </div>
+        <div class="panel settings agenda-toolbar">
+          <div class="actions" role="group" aria-label="Visualização da agenda">
+            <button type="button" id="agenda-week" aria-pressed="true">Semana</button>
+            <button type="button" id="agenda-month" aria-pressed="false">Mês</button>
+          </div>
+          <div class="agenda-navigation">
+            <button type="button" id="agenda-prev" class="icon-button" aria-label="Período anterior">‹</button>
+            <h2 id="agenda-period" aria-live="polite"></h2>
+            <button type="button" id="agenda-next" class="icon-button" aria-label="Próximo período">›</button>
+          </div>
+          <button type="button" id="agenda-today">Hoje</button>
+        </div>
+        <div id="agenda-calendar"></div>
+        <section id="agenda-selected" class="panel settings" hidden>
+          <div class="agenda-day-heading"><h2 id="agenda-selected-date"></h2><button type="button" id="agenda-selected-add">Marcar neste dia</button></div>
+          <div id="agenda-selected-appointments"></div>
+        </section>
+      </section>
       <section id="pacotes" hidden>
         <div class="heading">
           <div><h1>Pacotes</h1><p>Gerencie seus planos e acompanhe os vencimentos das assinaturas.</p></div>
@@ -174,6 +198,17 @@
       </section>
     </main>
   </div>
+  <dialog id="appointment-dialog" aria-labelledby="appointment-title">
+    <form id="appointment-form">
+      <h2 id="appointment-title">Marcar corte</h2>
+      <label>Nome do cliente<input name="customer" maxlength="100" required autocomplete="off"></label>
+      <label>Tipo de corte<input name="cut" maxlength="80" autocomplete="off" placeholder="Ex.: Degradê"></label>
+      <label>Data<input name="date" type="date" min="0001-01-01" max="9999-12-31" required></label>
+      <label>Horário<input name="time" type="time" required></label>
+      <p id="appointment-error" class="error" role="alert" hidden></p>
+      <div class="actions"><button type="button" data-close>Cancelar</button><button type="submit" class="primary">Salvar horário</button></div>
+    </form>
+  </dialog>
   <dialog id="plan-dialog" aria-labelledby="plan-title">
     <form id="plan-form">
       <h2 id="plan-title">Novo plano</h2>

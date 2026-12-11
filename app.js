@@ -1,8 +1,10 @@
 import { cloudPortfolio, supabase } from "./cloud.js";
 import { initPackages } from "./packages.js";
+import { initAgenda } from "./agenda.js";
 
 const $ = (selector) => document.querySelector(selector);
 const icons = {
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>',
   "more-vertical-two": '<circle cx="12" cy="8" r="1.4"/><circle cx="12" cy="16" r="1.4"/>',
   package: '<path d="M3 7l9-4 9 4v10l-9 4-9-4V7zm0 0l9 4 9-4m-9 4v10M7.5 5l9 4"/>',
   columns: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/>',
@@ -47,7 +49,7 @@ let cutId;
 let categoryId;
 let noticeTimeout;
 const systemTheme = matchMedia("(prefers-color-scheme: dark)");
-const pages = { portfolio: "Portfólio", cronometro: "Cronômetro", categorias: "Categorias", pacotes: "Pacotes", aparencia: "Aparência", admin: "Admin" };
+const pages = { portfolio: "Portfólio", cronometro: "Cronômetro", categorias: "Categorias", agenda: "Agenda", pacotes: "Pacotes", aparencia: "Aparência", admin: "Admin" };
 const photoUrls = [];
 let canAdmin = false;
 let appearanceClicks = 0;
@@ -210,6 +212,7 @@ function route() {
     }
   }
   renderSecretBackground();
+  if (active === "agenda") renderAgenda();
   if (active === "pacotes") renderPackages();
   if (active === "admin") void loadAdminAccounts();
 }
@@ -612,6 +615,7 @@ function render() {
   renderGallery();
   renderCategories();
   renderPackages();
+  renderAgenda();
   renderTimer();
 }
 
@@ -921,6 +925,7 @@ $("#quick-theme").addEventListener("click", () => {
   update((draft) => { draft.theme = theme; }).catch((error) => notify(message(error)));
 });
 systemTheme.addEventListener("change", applyTheme);
+const renderAgenda = initAgenda({ $, getState: () => state, update, submit, notify, element, button });
 const renderPackages = initPackages({ $, getState: () => state, update, submit, notify, element, button });
 
 window.addEventListener("hashchange", () => {
