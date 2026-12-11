@@ -580,3 +580,7 @@ dialog[open] { animation: dialog-in .24s var(--ease) both; }
   .navigation a[href="#categorias"] span { text-align: center; line-height: 1.1; overflow-wrap: normal; }
   .navigation a[href="#categorias"] i { flex: none; }
 }
+
+.client-heading { align-items: center; }
+#category-client-actions { top: var(--client-menu-top, 8px); width: min(250px, calc(100vw - 16px)); max-height: min(40vh, 340px, calc(100dvh - var(--client-menu-top, 8px) - 8px)); overflow: auto; }
+#category-client-actions button { text-align: start; white-space: normal; overflow-wrap: anywhere; }

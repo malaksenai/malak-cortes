@@ -128,7 +128,14 @@
         <div class="heading"><div><h1>Categorias e clientes</h1><p>Gerencie os tipos de corte e os clientes da sua agenda.</p></div><button id="new-category" class="primary" type="button"><i data-icon="plus"></i> Nova categoria</button></div>
         <div id="category-list" class="panel listing"></div>
         <section class="panel settings category-clients">
-          <div class="agenda-day-heading"><h2>Clientes salvos <span id="category-client-count" class="muted"></span></h2><button type="button" id="new-category-client" class="primary">Cadastrar cliente</button></div>
+          <div class="agenda-day-heading">
+            <div class="actions client-heading">
+              <h2>Clientes salvos <span id="category-client-count" class="muted"></span></h2>
+              <button type="button" class="icon-button" id="category-client-options" popovertarget="category-client-actions" aria-label="Opções dos clientes"><i data-icon="more-vertical-two"></i></button>
+            </div>
+            <button type="button" id="new-category-client" class="primary">Cadastrar cliente</button>
+            <div id="category-client-actions" class="cut-menu" popover="auto"></div>
+          </div>
           <label>Buscar cliente<input id="category-client-search" type="search" placeholder="Nome do cliente" autocomplete="off"></label>
           <div id="category-client-list"></div>
         </section>

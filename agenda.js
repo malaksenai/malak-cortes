@@ -72,6 +72,10 @@ export function initAgenda({ $, getState, update, submit, notify, element, butto
   let selected = today();
   let mode = "week";
   let editingId;
+  let editingClientId;
+  const clientOptions = $("#category-client-options");
+  const clientActions = $("#category-client-actions");
+  const registration = $("#client-registration-form");
   const calendar = $("#agenda-calendar");
   const form = $("#appointment-form");
 
@@ -134,6 +138,23 @@ export function initAgenda({ $, getState, update, submit, notify, element, butto
   function renderClients() {
     renderClientList("agenda", false);
     renderClientList("category", true);
+    const clients = availableClients(getState());
+    clientOptions.disabled = !clients.length;
+    clientActions.replaceChildren(...clients.map((client) =>
+      button("Editar " + client.name, () => openClientForm(client))));
+  }
+
+  function openClientForm(client) {
+    clientActions.hidePopover();
+    editingClientId = client?.id;
+    registration.reset();
+    $("#client-registration-title").textContent = client ? "Editar cliente" : "Cadastrar cliente";
+    $("#client-registration-error").hidden = true;
+    if (client) {
+      registration.elements.name.value = client.name;
+      registration.elements.phone.value = client.phone ? "+" + client.phone : "";
+    }
+    $("#client-registration-dialog").showModal();
   }
 
   function toggleNewClient() {
@@ -268,18 +289,42 @@ export function initAgenda({ $, getState, update, submit, notify, element, butto
   });
   $("#agenda-client-search").addEventListener("input", () => renderClientList("agenda", false));
   $("#category-client-search").addEventListener("input", () => renderClientList("category", true));
-  const registration = $("#client-registration-form");
-  $("#new-category-client").addEventListener("click", () => {
-    registration.reset();
-    $("#client-registration-error").hidden = true;
-    $("#client-registration-dialog").showModal();
+  clientActions.addEventListener("beforetoggle", ({ newState }) => {
+    if (newState !== "open") return;
+    const anchor = clientOptions.getBoundingClientRect();
+    const width = Math.min(250, innerWidth - 16);
+    clientActions.style.left = Math.max(8, Math.min(anchor.left, innerWidth - width - 8)) + "px";
+    clientActions.style.setProperty("--client-menu-top", Math.min(anchor.bottom + 6, Math.max(8, innerHeight - 180)) + "px");
   });
+  $("#new-category-client").addEventListener("click", () => openClientForm());
   submit(registration, $("#client-registration-error"), async (data) => {
+    const id = editingClientId;
     const name = data.get("name").trim();
     const phone = normalizePhone(data.get("phone"));
     if (!name) throw new Error("Informe o nome do cliente.");
-    await update((draft) => { saveClient(draft, name, phone); });
-    notify("Cliente salvo.");
+    await update((draft) => {
+      if (!id) {
+        saveClient(draft, name, phone);
+        return;
+      }
+      const current = availableClients(draft).find((client) => client.id === id);
+      if (!current) throw new Error("Este cliente não está mais disponível.");
+      const clients = draft.agendaClients ??= [];
+      const saved = clients.find((client) => client.id === id);
+      const previousName = nameKey(current.name);
+      const canLinkLegacy = clients.filter((client) => nameKey(client.name) === previousName).length <= 1;
+      const client = saved || { id: crypto.randomUUID() };
+      Object.assign(client, { name, phone });
+      if (!saved) clients.push(client);
+      for (const appointment of draft.appointments || []) {
+        if (appointment.clientId === id ||
+          (!appointment.clientId && canLinkLegacy && nameKey(appointment.customer) === previousName)) {
+          appointment.clientId = client.id;
+          appointment.customer = name;
+        }
+      }
+    });
+    notify(id ? "Cliente atualizado." : "Cliente salvo.");
   });
 
   submit(form, $("#appointment-error"), async (data) => {
