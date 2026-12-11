@@ -4,6 +4,7 @@ import { initAgenda } from "./agenda.js";
 
 const $ = (selector) => document.querySelector(selector);
 const icons = {
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.55V21a2 2 0 0 1-4 0v-.08a1.7 1.7 0 0 0-1.04-1.55 1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.88 1.7 1.7 0 0 0-1.55-1.03H3a2 2 0 0 1 0-4h.08a1.7 1.7 0 0 0 1.55-1.04 1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.7 1.7 0 0 0 1.88.34 1.7 1.7 0 0 0 1.03-1.55V3a2 2 0 0 1 4 0v.08a1.7 1.7 0 0 0 1.04 1.55 1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.88 1.7 1.7 0 0 0 1.55 1.03H21a2 2 0 0 1 0 4h-.08A1.7 1.7 0 0 0 19.4 15Z"/>',
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>',
   "more-vertical-two": '<circle cx="12" cy="8" r="1.4"/><circle cx="12" cy="16" r="1.4"/>',
   package: '<path d="M3 7l9-4 9 4v10l-9 4-9-4V7zm0 0l9 4 9-4m-9 4v10M7.5 5l9 4"/>',
@@ -202,7 +203,7 @@ function route() {
   document.documentElement.dataset.page = active;
   for (const [id, label] of Object.entries(pages)) {
     $("#" + id).hidden = id !== active;
-    const link = $('.navigation a[href="#' + id + '"]');
+    const link = id === "aparencia" ? $("#settings-appearance") : $('.navigation a[href="#' + id + '"]');
     if (id === active) {
       link.setAttribute("aria-current", "page");
       $("#breadcrumb").textContent = label;
@@ -850,7 +851,7 @@ document.querySelectorAll('input[name="grid-size"]').forEach((control) => {
   });
 });
 function repositionOpenCutMenu() {
-  const menu = $(".cut-menu:popover-open");
+  const menu = $(".cut-options .cut-menu:popover-open");
   if (!menu) return;
   const { bottom, top } = menu.previousElementSibling.getBoundingClientRect();
   if (bottom < 0 || top > innerHeight) menu.hidePopover();
@@ -866,7 +867,17 @@ function countAppearanceClick() {
   notify("O tema Passado está disponível na lista de temas.");
 }
 
-$('.navigation a[href="#aparencia"]').addEventListener("click", countAppearanceClick);
+const settingsMenu = $("#settings-menu");
+settingsMenu.addEventListener("beforetoggle", ({ newState }) => {
+  if (newState !== "open") return;
+  const { right, bottom } = $("#settings-toggle").getBoundingClientRect();
+  settingsMenu.style.left = Math.max(8, right - 184) + "px";
+  settingsMenu.style.top = bottom + 6 + "px";
+});
+$("#settings-appearance").addEventListener("click", () => {
+  settingsMenu.hidePopover();
+  countAppearanceClick();
+});
 $("#appearance-title").addEventListener("click", countAppearanceClick);
 
 const secretForm = $("#secret-settings");

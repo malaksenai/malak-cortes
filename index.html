@@ -75,7 +75,6 @@
       <a href="#categorias"><i data-icon="tags"></i> <span>Categorias e clientes</span></a>
       <a href="#agenda"><i data-icon="calendar"></i> Agenda</a>
       <a href="#pacotes"><i data-icon="package"></i> Pacotes</a>
-      <a href="#aparencia"><i data-icon="palette"></i> Aparência</a>
       <a href="#admin" hidden><i data-icon="grid"></i> Admin</a>
     </nav>
   </aside>
@@ -83,7 +82,14 @@
     <header class="topbar">
       <a class="brand mobile-brand" href="#portfolio"><img class="brand-logo" src="./logo-fkl.webp" width="44" height="44" alt=""> Malak <b>Du Corte</b></a>
       <span id="breadcrumb"></span>
-      <div class="actions"><button id="logout" type="button" hidden>Sair</button><button id="quick-theme" class="icon-button" type="button" aria-label="Alternar tema"></button></div>
+      <div class="actions header-actions">
+        <button id="logout" type="button" hidden>Sair</button>
+        <button id="quick-theme" class="icon-button" type="button" aria-label="Alternar tema"></button>
+        <button id="settings-toggle" class="icon-button" type="button" popovertarget="settings-menu" aria-label="Configurações"><i data-icon="settings"></i></button>
+        <div id="settings-menu" class="cut-menu" popover="auto">
+          <a href="#aparencia" id="settings-appearance"><i data-icon="palette"></i> Aparência</a>
+        </div>
+      </div>
     </header>
     <div class="secret-backdrop" aria-hidden="true" hidden><img id="secret-background" alt=""></div>
     <main id="main">

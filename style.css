@@ -115,7 +115,7 @@ dialog input[type="checkbox"] { min-height: auto; width: auto; }
   .sidebar .brand, #breadcrumb { display: none; }
   .mobile-brand { display: flex; color: var(--text); }
   .mobile-brand b { color: var(--accent); }
-  .navigation { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; margin: 0; }
+  .navigation { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; margin: 0; }
   .navigation a { flex-direction: column; gap: 5px; font-size: 11px; padding: 10px 2px; }
   .workspace { margin: 0; }
   main { padding: 24px 15px calc(86px + env(safe-area-inset-bottom)); }
@@ -500,7 +500,7 @@ dialog[open] { animation: dialog-in .24s var(--ease) both; }
 .account-list tbody tr:last-child td { border-bottom: 0; }
 #admin-status { margin-bottom: 12px; }
 @media (max-width: 720px) {
-  .navigation:has(a[href="#admin"]:not([hidden])) { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .navigation:has(a[href="#admin"]:not([hidden])) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 
 .package-plans, .package-filter { margin-bottom: 18px; }
@@ -584,3 +584,12 @@ dialog[open] { animation: dialog-in .24s var(--ease) both; }
 .client-heading { align-items: center; }
 #category-client-actions { top: var(--client-menu-top, 8px); width: min(250px, calc(100vw - 16px)); max-height: min(40vh, 340px, calc(100dvh - var(--client-menu-top, 8px) - 8px)); overflow: auto; }
 #category-client-actions button { text-align: start; white-space: normal; overflow-wrap: anywhere; }
+
+.header-actions { flex-wrap: nowrap; }
+#settings-menu a { display: flex; min-height: 42px; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; color: var(--text); }
+#settings-menu a:hover, #settings-menu [aria-current="page"] { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+@media (max-width: 400px) {
+  .topbar .brand { gap: 4px; font-size: 15px; }
+  .topbar .brand-logo { width: 32px; height: 32px; }
+  .header-actions { gap: 4px; }
+}
