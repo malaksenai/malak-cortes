@@ -439,7 +439,7 @@ function positionCutMenu(menu) {
   menu.style.top = (innerHeight - bottom < menuHeight + 14 ? Math.max(8, top - menuHeight - 6) : bottom + 6) + "px";
 }
 
-function card(cut, publicView = false) {
+function card(cut, { publicView = false } = {}) {
   const article = element("article", publicView ? "panel card card-arrived" : "panel card");
   const openPhoto = () => { void expandPhoto(cut, publicView); };
   const preview = element(cut.photo ? "img" : "div", cut.photo ? "" : "placeholder");
@@ -542,7 +542,7 @@ function renderGallery() {
     const heading = element("h2", "", category.name);
     heading.prepend(dot(category.color));
     const grid = element("div", "grid");
-    const cards = cuts.map(card);
+    const cards = cuts.map((cut) => card(cut));
     grid.append(...cards);
     group.append(heading, grid);
     gallery.append(group);
@@ -1015,7 +1015,7 @@ async function loadVisitorPortfolio() {
     for (const [category, cuts] of groups) {
       const group = element("section", "group");
       const grid = element("div", "grid");
-      grid.append(...cuts.map((cut) => card(cut, true)));
+      grid.append(...cuts.map((cut) => card(cut, { publicView: true })));
       group.append(element("h2", "", category), grid);
       $("#visitor-gallery").append(group);
     }
