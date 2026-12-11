@@ -72,7 +72,7 @@
     <nav aria-label="Menu principal" class="navigation">
       <a href="#portfolio"><i data-icon="grid"></i> Portfólio</a>
       <a href="#cronometro"><i data-icon="timer"></i> Cronômetro</a>
-      <a href="#categorias"><i data-icon="tags"></i> Categorias</a>
+      <a href="#categorias"><i data-icon="tags"></i> <span>Categorias e clientes</span></a>
       <a href="#agenda"><i data-icon="calendar"></i> Agenda</a>
       <a href="#pacotes"><i data-icon="package"></i> Pacotes</a>
       <a href="#aparencia"><i data-icon="palette"></i> Aparência</a>
@@ -125,8 +125,13 @@
         </form>
       </section>
       <section id="categorias" hidden>
-        <div class="heading"><div><h1>Categorias</h1><p>Personalize os tipos de corte usados no portfólio.</p></div><button id="new-category" class="primary" type="button"><i data-icon="plus"></i> Nova categoria</button></div>
+        <div class="heading"><div><h1>Categorias e clientes</h1><p>Gerencie os tipos de corte e os clientes da sua agenda.</p></div><button id="new-category" class="primary" type="button"><i data-icon="plus"></i> Nova categoria</button></div>
         <div id="category-list" class="panel listing"></div>
+        <section class="panel settings category-clients">
+          <div class="agenda-day-heading"><h2>Clientes salvos <span id="category-client-count" class="muted"></span></h2><button type="button" id="new-category-client" class="primary">Cadastrar cliente</button></div>
+          <label>Buscar cliente<input id="category-client-search" type="search" placeholder="Nome do cliente" autocomplete="off"></label>
+          <div id="category-client-list"></div>
+        </section>
       </section>
       <section id="agenda" hidden>
         <div class="heading">
@@ -203,6 +208,22 @@
       </section>
     </main>
   </div>
+  <dialog id="client-registration-dialog" aria-labelledby="client-registration-title">
+    <form id="client-registration-form">
+      <h2 id="client-registration-title">Cadastrar cliente</h2>
+      <label>Nome do cliente<input name="name" required maxlength="100" autocomplete="off"></label>
+      <label>WhatsApp com DDD (opcional)<input name="phone" type="tel" maxlength="24" placeholder="Ex.: (19) 99999-9999"></label>
+      <p id="client-registration-error" class="error" role="alert" hidden></p>
+      <div class="actions"><button type="button" data-close>Cancelar</button><button type="submit" class="primary">Salvar cliente</button></div>
+    </form>
+  </dialog>
+  <dialog id="client-details-dialog" aria-labelledby="client-details-name">
+    <header class="photo-dialog-header"><h2 id="client-details-name"></h2><button type="button" data-close>Fechar</button></header>
+    <div class="settings">
+      <div id="client-details-contact"></div>
+      <div><h3>Agendamentos</h3><ul id="client-details-appointments"></ul></div>
+    </div>
+  </dialog>
   <dialog id="appointment-dialog" aria-labelledby="appointment-title">
     <form id="appointment-form">
       <h2 id="appointment-title">Marcar corte</h2>

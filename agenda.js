@@ -55,6 +55,19 @@ function normalizePhone(value) {
   return "55" + digits;
 }
 
+function saveClient(state, name, phone) {
+  const clients = state.agendaClients ??= [];
+  const key = nameKey(name);
+  const client = clients.find((item) => nameKey(item.name) === key && (item.phone === phone || !item.phone));
+  if (client) {
+    if (phone) client.phone = phone;
+    return client;
+  }
+  const created = { id: crypto.randomUUID(), name, phone };
+  clients.push(created);
+  return created;
+}
+
 export function initAgenda({ $, getState, update, submit, notify, element, button }) {
   let selected = today();
   let mode = "week";
@@ -62,30 +75,65 @@ export function initAgenda({ $, getState, update, submit, notify, element, butto
   const calendar = $("#agenda-calendar");
   const form = $("#appointment-form");
 
-  function renderClients() {
-    const list = $("#agenda-client-list");
+  function contactLink(client) {
+    if (!/^55\d{10,11}$/.test(client.phone)) return null;
+    const contact = element("a", "visitor-action", "Chamar no WhatsApp");
+    contact.href = "https://wa.me/" + client.phone;
+    contact.target = "_blank";
+    contact.rel = "noopener noreferrer";
+    contact.setAttribute("aria-label", "Chamar " + client.name + " no WhatsApp");
+    return contact;
+  }
+
+  function openClientDetails(client) {
+    $("#client-details-name").textContent = client.name;
+    const contact = $("#client-details-contact");
+    const link = contactLink(client);
+    contact.replaceChildren(element("p", "muted", link
+      ? "WhatsApp: +" + client.phone
+      : "WhatsApp não cadastrado."));
+    if (link) contact.append(link);
+    const history = $("#client-details-appointments");
+    const appointments = (getState().appointments || []).filter((entry) => entry.clientId
+      ? entry.clientId === client.id
+      : nameKey(entry.customer) === nameKey(client.name))
+      .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+    history.replaceChildren(...appointments.map((entry) => element("li", "",
+      shortLabel.format(asDate(entry.date)) + " de " + entry.date.slice(0, 4) + " · " + entry.time
+      + (entry.cut ? " · " + entry.cut : ""))));
+    if (!appointments.length) history.append(element("li", "muted", "Nenhum agendamento."));
+    $("#client-details-dialog").showModal();
+  }
+
+  function renderClientList(prefix, showDetails) {
+    const list = $("#" + prefix + "-client-list");
     const clients = availableClients(getState());
-    const query = nameKey($("#agenda-client-search").value);
-    $("#agenda-client-count").textContent = "(" + clients.length + ")";
+    const query = nameKey($("#" + prefix + "-client-search").value);
+    $("#" + prefix + "-client-count").textContent = "(" + clients.length + ")";
     list.replaceChildren();
     const matches = clients.filter((client) => nameKey(client.name).includes(query));
     if (!matches.length) {
-      list.append(element("p", "muted", query ? "Nenhum cliente encontrado." : "Os clientes aparecem aqui depois de marcar um corte."));
+      list.append(element("p", "muted", query ? "Nenhum cliente encontrado." : "Nenhum cliente cadastrado."));
       return;
     }
     for (const client of matches) {
       const row = element("div", "agenda-directory-row");
       row.append(element("strong", "", client.name));
-      if (/^55\d{10,11}$/.test(client.phone)) {
-        const contact = element("a", "visitor-action", "Chamar no WhatsApp");
-        contact.href = "https://wa.me/" + client.phone;
-        contact.target = "_blank";
-        contact.rel = "noopener noreferrer";
-        contact.setAttribute("aria-label", "Chamar " + client.name + " no WhatsApp");
-        row.append(contact);
+      if (showDetails) {
+        const details = button("Ver informações", () => openClientDetails(client));
+        details.setAttribute("aria-label", "Ver informações de " + client.name);
+        row.append(details);
+      } else {
+        const contact = contactLink(client);
+        if (contact) row.append(contact);
       }
       list.append(row);
     }
+  }
+
+  function renderClients() {
+    renderClientList("agenda", false);
+    renderClientList("category", true);
   }
 
   function toggleNewClient() {
@@ -218,7 +266,21 @@ export function initAgenda({ $, getState, update, submit, notify, element, butto
     toggleNewClient();
     if (form.elements.client.value === newClient) form.elements.customer.focus();
   });
-  $("#agenda-client-search").addEventListener("input", renderClients);
+  $("#agenda-client-search").addEventListener("input", () => renderClientList("agenda", false));
+  $("#category-client-search").addEventListener("input", () => renderClientList("category", true));
+  const registration = $("#client-registration-form");
+  $("#new-category-client").addEventListener("click", () => {
+    registration.reset();
+    $("#client-registration-error").hidden = true;
+    $("#client-registration-dialog").showModal();
+  });
+  submit(registration, $("#client-registration-error"), async (data) => {
+    const name = data.get("name").trim();
+    const phone = normalizePhone(data.get("phone"));
+    if (!name) throw new Error("Informe o nome do cliente.");
+    await update((draft) => { saveClient(draft, name, phone); });
+    notify("Cliente salvo.");
+  });
 
   submit(form, $("#appointment-error"), async (data) => {
     const id = editingId;
@@ -236,11 +298,7 @@ export function initAgenda({ $, getState, update, submit, notify, element, butto
       const clients = draft.agendaClients ??= [];
       const options = availableClients(draft);
       let client = options.find((item) => item.id === selectedClient);
-      if (selectedClient === newClient) {
-        client = clients.find((item) => nameKey(item.name) === nameKey(name) && (item.phone === phone || !item.phone));
-        if (client && phone) client.phone = phone;
-        client ||= { id: crypto.randomUUID(), name, phone };
-      }
+      if (selectedClient === newClient) client = saveClient(draft, name, phone);
       if (!client) throw new Error("Selecione um cliente disponível.");
       if (client.id.startsWith("legacy:")) client = { ...client, id: crypto.randomUUID() };
       if (!clients.some((item) => item.id === client.id)) clients.push(client);

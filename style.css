@@ -570,3 +570,13 @@ dialog[open] { animation: dialog-in .24s var(--ease) both; }
 .agenda-directory-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 8px 0; overflow-wrap: anywhere; }
 .agenda-directory-row + .agenda-directory-row { border-top: 1px solid var(--border); }
 #appointment-new-client { display: grid; gap: 12px; }
+
+.category-clients { margin-top: 18px; }
+.category-clients .agenda-day-heading { margin-bottom: 0; flex-wrap: wrap; }
+#client-details-contact a { margin-top: 8px; }
+#client-details-appointments { padding-inline-start: 20px; }
+#client-details-appointments li { margin-top: 6px; overflow-wrap: anywhere; }
+@media (max-width: 720px) {
+  .navigation a[href="#categorias"] span { text-align: center; line-height: 1.1; overflow-wrap: normal; }
+  .navigation a[href="#categorias"] i { flex: none; }
+}

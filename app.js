@@ -49,7 +49,7 @@ let cutId;
 let categoryId;
 let noticeTimeout;
 const systemTheme = matchMedia("(prefers-color-scheme: dark)");
-const pages = { portfolio: "Portfólio", cronometro: "Cronômetro", categorias: "Categorias", agenda: "Agenda", pacotes: "Pacotes", aparencia: "Aparência", admin: "Admin" };
+const pages = { portfolio: "Portfólio", cronometro: "Cronômetro", categorias: "Categorias e clientes", agenda: "Agenda", pacotes: "Pacotes", aparencia: "Aparência", admin: "Admin" };
 const photoUrls = [];
 let canAdmin = false;
 let appearanceClicks = 0;
