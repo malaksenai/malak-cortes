@@ -21,8 +21,18 @@ async function incomeCategory(client, userId) {
   throw new Error("Não foi possível criar a categoria Cortes no MeuSaldo.");
 }
 
-const cutDescription = "Corte · Malak Du Corte";
-const legacyCutDescription = "Corte pago · Malak Du Corte";
+const cutPrefix = "Corte · Malak Du Corte · ";
+const legacyCutDescriptions = ["Corte · Malak Du Corte", "Corte pago · Malak Du Corte"];
+
+function describeCut(customer) {
+  const name = customer.trim().replace(/\s+/g, " ");
+  return Array.from(cutPrefix + name).slice(0, 120).join("");
+}
+
+function isCutDescription(description) {
+  return typeof description === "string" &&
+    (description.startsWith(cutPrefix) || legacyCutDescriptions.includes(description));
+}
 
 function transactionFilter(client, payment) {
   return client.from("transactions").select("id, amount, type, is_paid, category_id, description")
@@ -32,7 +42,7 @@ function transactionFilter(client, payment) {
 function matchesIncome(row, payment, description) {
   return row && Number(row.amount) === amount && row.type === "income"
     && row.category_id === payment.categoryId
-    && (row.description === description || (description === cutDescription && row.description === legacyCutDescription));
+    && (row.description === description || (isCutDescription(description) && isCutDescription(row.description)));
 }
 
 function pendingFilter(query, payment, description) {
@@ -55,20 +65,26 @@ async function writeIncome(client, payment, description, paid = true) {
     throw new Error("O lançamento já existe no MeuSaldo com informações diferentes. Confira-o antes de tentar novamente.");
   }
   if (data.is_paid) return true;
-  const changes = paid ? { is_paid: true, date: payment.date } : { date: payment.date };
-  const updated = await pendingFilter(client.from("transactions").update(changes), payment, description).select("id").maybeSingle();
+  const changes = { is_paid: paid, date: payment.date, description };
+  const updated = await pendingFilter(client.from("transactions").update(changes), payment, data.description).select("id").maybeSingle();
   if (!updated.error && updated.data) return paid;
   const latest = await transactionFilter(client, payment);
   if (matchesIncome(latest.data, payment, description) && latest.data.is_paid) return true;
   throw new Error(failure);
 }
 
-async function removePendingCut(client, payment) {
-  const { error } = await pendingFilter(client.from("transactions").delete(), payment, cutDescription);
+async function removePendingCut(client, payment, description) {
+  const failure = "Confira o lançamento no MeuSaldo para finalizar o cancelamento.";
+  const existing = await transactionFilter(client, payment);
+  if (existing.error) throw new Error(failure);
+  if (!existing.data) return false;
+  if (!matchesIncome(existing.data, payment, description)) throw new Error(failure);
+  if (existing.data.is_paid) return true;
+  const { error } = await pendingFilter(client.from("transactions").delete(), payment, existing.data.description);
   if (error) throw new Error("Não foi possível remover o lançamento pendente do MeuSaldo.");
   const latest = await transactionFilter(client, payment);
-  if (latest.error || (latest.data && (!matchesIncome(latest.data, payment, cutDescription) || !latest.data.is_paid))) {
-    throw new Error("Confira o lançamento no MeuSaldo para finalizar o cancelamento.");
+  if (latest.error || (latest.data && (!matchesIncome(latest.data, payment, description) || !latest.data.is_paid))) {
+    throw new Error(failure);
   }
   return !!latest.data?.is_paid;
 }
@@ -145,13 +161,13 @@ export function initPayments({ $, getState, getSession, getOwner, update, submit
           if (entry.cancelled ? (!payment.accountId || payment.removed) : payment.syncedDate === entry.date) return;
           payment.accountId = linked;
           payment.categoryId ||= categoryId;
-          action = { payment: { ...payment, date: entry.date }, cancelled: !!entry.cancelled };
+          action = { payment: { ...payment, date: entry.date }, cancelled: !!entry.cancelled, description: describeCut(entry.customer) };
         });
         if (!action) continue;
         scopeCheck(scope);
         const paid = action.cancelled
-          ? await removePendingCut(client, action.payment)
-          : await writeIncome(client, action.payment, cutDescription, false);
+          ? await removePendingCut(client, action.payment, action.description)
+          : await writeIncome(client, action.payment, action.description, false);
         scopeCheck(scope);
         await update((draft) => {
           const entry = (draft.appointments || []).find(({ id }) => id === candidate.id);
@@ -323,6 +339,7 @@ export function initPayments({ $, getState, getSession, getOwner, update, submit
     const categoryId = record.payment.categoryId || await incomeCategory(client, accountId);
     checkSession();
     let pending;
+    let description;
     await update((draft) => {
       const entry = find(draft);
       if (!entry?.payment || entry.cancelled) throw new Error("Este item não está disponível para lançamento.");
@@ -335,11 +352,11 @@ export function initPayments({ $, getState, getSession, getOwner, update, submit
       payment.categoryId ||= categoryId;
       payment.date ||= brazilDate.format(new Date());
       pending = { ...payment };
+      description = target.key === "appointments" ? describeCut(entry.customer) : "Pacote pago · Malak Du Corte";
     });
     checkSession();
     if (pending.paid) return;
 
-    const description = target.key === "appointments" ? cutDescription : "Pacote pago · Malak Du Corte";
     await writeIncome(client, pending, description);
     checkSession();
     await update((draft) => {
