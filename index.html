@@ -237,6 +237,21 @@
       <div><h3>Agendamentos</h3><ul id="client-details-appointments"></ul></div>
     </div>
   </dialog>
+  <dialog id="payment-dialog" aria-labelledby="payment-title">
+    <form id="payment-form">
+      <h2 id="payment-title">Marcar como pago</h2>
+      <p id="payment-item"></p>
+      <p class="muted">Registra uma receita de <strong>R$ 25,00</strong> na categoria <strong>Cortes</strong> do MeuSaldo.</p>
+      <div id="payment-login">
+        <p class="muted">Entre com a conta que você usa no MeuSaldo.</p>
+        <label>E-mail do MeuSaldo<input name="email" type="email" autocomplete="off" required></label>
+        <label>Senha do MeuSaldo<input name="password" type="password" autocomplete="off" required></label>
+      </div>
+      <p id="payment-account" class="muted" hidden></p>
+      <p id="payment-error" class="error" role="alert" hidden></p>
+      <div class="actions"><button type="button" data-close>Cancelar</button><button type="submit" class="primary">Registrar R$ 25,00</button></div>
+    </form>
+  </dialog>
   <dialog id="appointment-dialog" aria-labelledby="appointment-title">
     <form id="appointment-form">
       <h2 id="appointment-title">Marcar corte</h2>

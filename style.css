@@ -597,3 +597,7 @@ dialog[open] { animation: dialog-in .24s var(--ease) both; }
   .topbar:has(.header-admin:not([hidden])) { flex-wrap: wrap; gap: 4px; padding-block: 6px; }
   .topbar:has(.header-admin:not([hidden])) .header-actions { margin-inline-start: auto; }
 }
+
+#payment-login { display: grid; gap: 10px; }
+.payment-control { margin-top: 6px; font-size: .8rem; }
+.payment-confirmed { display: block; color: var(--accent); }

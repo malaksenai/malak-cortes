@@ -1,6 +1,7 @@
 import { cloudPortfolio, supabase } from "./cloud.js";
 import { initPackages } from "./packages.js";
 import { initAgenda } from "./agenda.js";
+import { initPayments } from "./payments.js";
 
 const $ = (selector) => document.querySelector(selector);
 const icons = {
@@ -936,8 +937,9 @@ $("#quick-theme").addEventListener("click", () => {
   update((draft) => { draft.theme = theme; }).catch((error) => notify(message(error)));
 });
 systemTheme.addEventListener("change", applyTheme);
-const renderAgenda = initAgenda({ $, getState: () => state, update, submit, notify, element, button });
-const renderPackages = initPackages({ $, getState: () => state, update, submit, notify, element, button });
+const payments = initPayments({ $, getState: () => state, getSession: () => cloud, update, submit, notify, element, button });
+const renderAgenda = initAgenda({ $, getState: () => state, update, submit, notify, element, button, payments });
+const renderPackages = initPackages({ $, getState: () => state, update, submit, notify, element, button, payments });
 
 window.addEventListener("hashchange", () => {
   if (supabase && !cloud) updateVisitor();
@@ -1101,6 +1103,7 @@ async function syncSession(user) {
   secretForm.reset();
   $("#secret-error").hidden = true;
   cloud = null;
+  payments.reset();
   for (const path of cloudPhotos.keys()) releaseCloudPhoto(path);
   document.querySelectorAll("dialog[open]").forEach((dialog) => dialog.close());
   state = defaults();

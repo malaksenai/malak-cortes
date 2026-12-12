@@ -9,6 +9,21 @@ if (url && (new URL(url).protocol !== "https:" || !key.startsWith("sb_publishabl
   throw new Error("Use uma URL HTTPS e uma chave publicável do Supabase (sb_publishable_).");
 }
 
+const financeUrl = process.env.MEUSALDO_SUPABASE_URL?.trim() || "";
+const financeKey = process.env.MEUSALDO_SUPABASE_PUBLISHABLE_KEY?.trim() || "";
+if (Boolean(financeUrl) !== Boolean(financeKey)) throw new Error("Configure as duas variáveis do MeuSaldo.");
+if (financeUrl) {
+  const endpoint = new URL(financeUrl);
+  let role;
+  if (financeKey.split(".").length === 3) {
+    try { role = JSON.parse(Buffer.from(financeKey.split(".")[1], "base64url")).role; } catch {}
+  }
+  if (endpoint.protocol !== "https:" || endpoint.origin !== financeUrl ||
+    (!financeKey.startsWith("sb_publishable_") && role !== "anon")) {
+    throw new Error("Use o endereço HTTPS e a chave publicável do MeuSaldo.");
+  }
+}
+
 const fingerprint = (content) => createHash("sha256").update(content).digest("hex").slice(0, 12);
 const staticFiles = ["malak-du-corte-192.png", "malak-du-corte-512.png", "malak-du-corte-maskable-512.png", "manifest.webmanifest", "logo-fkl.webp", "logo-fim-de-ano.webp"];
 const [html, css, worker, bundle, ...staticContents] = await Promise.all([
@@ -21,7 +36,10 @@ const [html, css, worker, bundle, ...staticContents] = await Promise.all([
     minify: true,
     write: false,
     target: "es2022",
-    define: { __SUPABASE_URL__: JSON.stringify(url), __SUPABASE_KEY__: JSON.stringify(key) }
+    define: {
+      __SUPABASE_URL__: JSON.stringify(url), __SUPABASE_KEY__: JSON.stringify(key),
+      __MEUSALDO_URL__: JSON.stringify(financeUrl), __MEUSALDO_KEY__: JSON.stringify(financeKey)
+    }
   }),
   ...staticFiles.map((file) => readFile(file))
 ]);

@@ -68,7 +68,7 @@ function saveClient(state, name, phone) {
   return created;
 }
 
-export function initAgenda({ $, getState, update, submit, notify, element, button }) {
+export function initAgenda({ $, getState, update, submit, notify, element, button, payments }) {
   let selected = today();
   let mode = "week";
   let editingId;
@@ -198,6 +198,8 @@ export function initAgenda({ $, getState, update, submit, notify, element, butto
       edit.className = "agenda-appointment";
       if (entry.cut) edit.append(element("span", "muted", entry.cut));
       container.append(edit);
+      const action = payments.control("appointments", entry);
+      if (action) container.append(action);
     }
   }
 
@@ -353,7 +355,7 @@ export function initAgenda({ $, getState, update, submit, notify, element, butto
       if (id && !entry) throw new Error("Este horário já não está disponível.");
       const fields = { clientId: client.id, customer: client.name, cut, date, time };
       if (entry) Object.assign(entry, fields);
-      else entries.push({ id: crypto.randomUUID(), ...fields });
+      else entries.push({ id: crypto.randomUUID(), ...fields, payment: { id: crypto.randomUUID() } });
     });
     selected = date;
     render();

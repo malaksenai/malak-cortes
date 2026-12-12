@@ -16,7 +16,7 @@ function priceInCents(value) {
   return Math.round(Number(value.trim().replace(",", ".")) * 100);
 }
 
-export function initPackages({ $, getState, update, submit, notify, element, button }) {
+export function initPackages({ $, getState, update, submit, notify, element, button, payments }) {
   const planForm = $("#plan-form");
   const subscriptionForm = $("#subscription-form");
   const filter = $("#package-filter");
@@ -72,6 +72,8 @@ export function initPackages({ $, getState, update, submit, notify, element, but
         element("p", "muted", plan + " · " + money.format(record.priceCents / 100)),
         element("p", "muted", "Início: " + displayDate(record.startOn) + " · " +
           (isActive ? "Vence em " : "Venceu em ") + displayDate(record.expiresOn)));
+      const action = payments.control("packageSubscriptions", record);
+      if (action) row.append(action);
       (isActive ? active : expired).append(row);
     }
     $("#active-count").textContent = active.childElementCount;
@@ -140,7 +142,7 @@ export function initPackages({ $, getState, update, submit, notify, element, but
       if (!plan) throw new Error("Selecione um plano disponível.");
       (draft.packageSubscriptions ??= []).push({
         id: crypto.randomUUID(), customer, planId, planName: plan.name, priceCents: plan.priceCents,
-        startOn, expiresOn: expiryDate(startOn, plan.days)
+        startOn, expiresOn: expiryDate(startOn, plan.days), payment: { id: crypto.randomUUID() }
       });
     });
     notify("Assinatura cadastrada.");
