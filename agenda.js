@@ -68,7 +68,7 @@ function saveClient(state, name, phone) {
   return created;
 }
 
-export function initAgenda({ $, getState, update, submit, notify, element, button, payments }) {
+export function initAgenda({ $, getState, update, submit, notify, element, button, payments, duration }) {
   let selected = today();
   let mode = "week";
   let editingId;
@@ -104,7 +104,8 @@ export function initAgenda({ $, getState, update, submit, notify, element, butto
       .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
     history.replaceChildren(...appointments.map((entry) => element("li", "",
       shortLabel.format(asDate(entry.date)) + " de " + entry.date.slice(0, 4) + " · " + entry.time
-      + (entry.cut ? " · " + entry.cut : "") + (entry.cancelled ? " · Cancelado" : ""))));
+      + (entry.cut ? " · " + entry.cut : "") + (entry.duration != null ? " · Tempo: " + duration(entry.duration) : "")
+      + (entry.cancelled ? " · Cancelado" : ""))));
     if (!appointments.length) history.append(element("li", "muted", "Nenhum agendamento."));
     $("#client-details-dialog").showModal();
   }
@@ -198,6 +199,7 @@ export function initAgenda({ $, getState, update, submit, notify, element, butto
       const edit = button(entry.time + " · " + entry.customer, () => openAppointment(date, entry));
       edit.className = "agenda-appointment";
       if (entry.cut) edit.append(element("span", "muted", entry.cut));
+      if (entry.duration != null) edit.append(element("span", "muted", "Tempo: " + duration(entry.duration)));
       container.append(edit);
       const action = payments.control("appointments", entry);
       if (action) container.append(action);

@@ -590,6 +590,10 @@ function scheduleTimer() {
   timerTick = setTimeout(scheduleTimer, 1000 - time % 1000);
 }
 
+function scheduledCuts(data = state) {
+  return (data.appointments || []).filter((entry) => !entry.cancelled);
+}
+
 function renderTimer() {
   const time = elapsed();
   const running = state.timer.started !== null;
@@ -599,9 +603,10 @@ function renderTimer() {
   $("#timer-state").textContent = running ? "Em andamento" : time ? "Pausado" : "Pronto para iniciar";
   $("#toggle-timer").textContent = running ? "Pausar" : time ? "Continuar" : "Iniciar";
   $("#reset-timer").disabled = !running && !time;
-  const cut = state.cuts.find((item) => item.id === $("#target-cut").value);
+  const appointments = scheduledCuts();
+  const cut = appointments.find((item) => item.id === $("#target-cut").value);
   $("#save-time").disabled = running || time < 1000 || !cut;
-  $("#time-help").textContent = !state.cuts.length ? "Cadastre um corte no portfólio para vincular um tempo."
+  $("#time-help").textContent = !appointments.length ? "Marque um corte na Agenda para vincular um tempo."
     : running ? "Pause o cronômetro para salvar."
     : cut?.duration != null ? "Este corte já tem " + duration(cut.duration) + " registrado."
     : "Pause após cronometrar pelo menos um segundo e selecione o corte.";
@@ -611,10 +616,16 @@ function render() {
   applyTheme();
   $("#cut-count").textContent = state.cuts.length;
   $("#category-count").textContent = state.categories.length;
-  const times = state.cuts.filter((cut) => cut.duration != null).map((cut) => cut.duration);
+  const times = [...state.cuts, ...scheduledCuts()].filter((cut) => cut.duration != null).map((cut) => cut.duration);
   $("#average").textContent = times.length ? duration(times.reduce((total, time) => total + time, 0) / times.length) : "—";
   fillSelect($("#filter"), state.categories, "Todas as categorias");
-  fillSelect($("#target-cut"), state.cuts, "Selecione um corte");
+  const timerTargets = scheduledCuts()
+    .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time))
+    .map((cut) => ({
+      id: cut.id,
+      name: cut.customer + " · " + cut.date.split("-").reverse().join("/") + " às " + cut.time
+    }));
+  fillSelect($("#target-cut"), timerTargets, "Selecione um corte da Agenda");
   renderGallery();
   renderCategories();
   renderPackages();
@@ -811,18 +822,18 @@ $("#reset-timer").addEventListener("click", () => {
 $("#link-time").addEventListener("submit", async (event) => {
   event.preventDefault();
   const id = $("#target-cut").value;
-  const previous = state.cuts.find((item) => item.id === id)?.duration;
+  const previous = scheduledCuts().find((item) => item.id === id)?.duration;
   if (previous != null && !confirm("Substituir o tempo registrado neste corte?")) return;
   try {
     await update((draft) => {
-      const cut = draft.cuts.find((item) => item.id === id);
+      const cut = scheduledCuts(draft).find((item) => item.id === id);
       if (!cut) throw new Error("Selecione um corte disponível.");
       if (cut.duration !== previous) throw new Error("O tempo do corte mudou. Confira e tente novamente.");
       if (draft.timer.started !== null || draft.timer.spent < 1000) throw new Error("Pause o cronômetro após pelo menos um segundo.");
       cut.duration = draft.timer.spent;
       draft.timer = blankTimer();
     });
-    notify("Tempo salvo no corte.");
+    notify("Tempo salvo na Agenda.");
   } catch (error) {
     notify(message(error));
   }
@@ -939,7 +950,7 @@ $("#quick-theme").addEventListener("click", () => {
 });
 systemTheme.addEventListener("change", applyTheme);
 const payments = initPayments({ $, getState: () => state, getSession: () => cloud, getOwner: () => activeUser, update, submit, notify, element, button });
-const renderAgenda = initAgenda({ $, getState: () => state, update, submit, notify, element, button, payments });
+const renderAgenda = initAgenda({ $, getState: () => state, update, submit, notify, element, button, payments, duration });
 const renderPackages = initPackages({ $, getState: () => state, update, submit, notify, element, button, payments });
 
 window.addEventListener("hashchange", () => {

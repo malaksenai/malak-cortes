@@ -117,7 +117,7 @@
         <div id="gallery" data-grid="large"></div>
       </section>
       <section id="cronometro" hidden>
-        <div class="heading"><div><h1>Cronômetro</h1><p>Meça a duração e vincule o tempo a um corte do seu portfólio.</p></div></div>
+        <div class="heading"><div><h1>Cronômetro</h1><p>Meça a duração e vincule o tempo a um corte marcado na Agenda.</p></div></div>
         <div class="panel stopwatch">
           <span class="tile"><i data-icon="timer"></i></span>
           <p id="timer-state">Pronto para iniciar</p>
@@ -126,7 +126,7 @@
         </div>
         <form id="link-time" class="panel settings">
           <h2>Vincular tempo</h2>
-          <label>Corte do portfólio<select id="target-cut" required></select></label>
+          <label><span id="target-cut-label">Corte da Agenda</span><select id="target-cut" aria-labelledby="target-cut-label" required></select></label>
           <p id="time-help" class="muted"></p>
           <button class="primary" type="submit" id="save-time">Salvar tempo no corte</button>
         </form>
