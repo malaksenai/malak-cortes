@@ -38,18 +38,129 @@ async function writeIncome(client, payment, description) {
   throw new Error("Não foi possível confirmar o lançamento no MeuSaldo. Você pode tentar novamente.");
 }
 
-export function initPayments({ $, getState, getSession, update, submit, notify, element, button }) {
+export function initPayments({ $, getState, getSession, getOwner, update, submit, notify, element, button }) {
   const dialog = $("#payment-dialog");
   const form = $("#payment-form");
   let finance;
   let financeUser;
   let selection;
 
+  const linkForm = $("#finance-link-form");
+  const linkDialog = $("#finance-link-dialog");
+  const linkButton = $("#settings-meusaldo");
+  linkButton.hidden = !__MEUSALDO_URL__;
+
+  const storageKey = (owner = getOwner()) => "malak-meusaldo-" + owner;
+
   function createFinanceClient() {
     return createClient(__MEUSALDO_URL__, __MEUSALDO_KEY__, {
-      auth: { persistSession: false, detectSessionInUrl: false, autoRefreshToken: false, storageKey: "malak-meusaldo-session" }
+      auth: { persistSession: true, detectSessionInUrl: false, autoRefreshToken: false, storageKey: storageKey() }
     });
   }
+
+  function scopeCheck(scope) {
+    if (!scope || getSession() !== scope) throw new Error("A sessão do Malak Du Corte mudou. Entre novamente.");
+  }
+
+  async function restoreAccount(scope) {
+    const ownerId = getState().meuSaldoAccountId;
+    financeUser = null;
+    if (!ownerId) return;
+    const client = finance ??= createFinanceClient();
+    const { data: sessionData } = await client.auth.getSession();
+    if (!sessionData?.session) return;
+    const { data, error } = await client.auth.getUser();
+    scopeCheck(scope);
+    if (!error && data.user?.id === ownerId) financeUser = data.user;
+  }
+
+  async function signInAndLink(values, sourceForm, scope) {
+    scopeCheck(scope);
+    const client = finance ??= createFinanceClient();
+    const email = values.get("email").trim();
+    const password = values.get("password");
+    sourceForm.elements.password.value = "";
+    const { data, error } = await client.auth.signInWithPassword({ email, password });
+    scopeCheck(scope);
+    if (error || !data.user) throw new Error("Não foi possível entrar no MeuSaldo. Confira e-mail e senha.");
+    const user = data.user;
+    try {
+      await update((draft) => {
+        if (draft.meuSaldoAccountId && draft.meuSaldoAccountId !== user.id) {
+          throw new Error("Esta conta é diferente da vinculada. Desvincule a anterior em Configurações → MeuSaldo para trocar.");
+        }
+        draft.meuSaldoAccountId = user.id;
+        draft.meuSaldoAccountEmail = user.email;
+      });
+    } catch (error) {
+      await client.auth.signOut({ scope: "local" }).catch(() => {});
+      throw error;
+    }
+    scopeCheck(scope);
+    financeUser = user;
+    return user;
+  }
+
+  function showLinkStatus(loading = false) {
+    const linked = getState().meuSaldoAccountId;
+    const fields = $("#finance-link-fields");
+    const signIn = $("#finance-link-submit");
+    const unlink = $("#finance-unlink");
+    const status = $("#finance-link-status");
+    const showFields = !loading && !financeUser;
+    fields.hidden = !showFields;
+    linkForm.elements.email.disabled = !showFields;
+    linkForm.elements.password.disabled = !showFields;
+    signIn.hidden = !showFields;
+    signIn.textContent = linked ? "Reconectar conta" : "Vincular conta";
+    unlink.hidden = loading || !linked;
+    const email = financeUser?.email || getState().meuSaldoAccountEmail;
+    status.textContent = loading ? "Verificando o vínculo…"
+      : linked ? (email || "Conta do MeuSaldo") + (financeUser ? " · Vinculada" : " · Entre novamente para reconectar")
+      : "Vincule sua conta para registrar os pagamentos marcados no Malak Du Corte.";
+  }
+
+  linkButton.addEventListener("click", async () => {
+    const scope = getSession();
+    if (!scope || !__MEUSALDO_URL__) return;
+    $("#settings-menu").hidePopover();
+    linkForm.reset();
+    $("#finance-link-error").hidden = true;
+    showLinkStatus(true);
+    linkDialog.showModal();
+    try {
+      await restoreAccount(scope);
+    } catch {
+      // A form with credentials remains available when the restored session cannot be checked.
+    } finally {
+      if (getSession() === scope && linkDialog.open) showLinkStatus();
+    }
+  });
+
+  submit(linkForm, $("#finance-link-error"), async (data, submitter) => {
+    const scope = getSession();
+    scopeCheck(scope);
+    if (submitter?.id === "finance-unlink") {
+      if (!confirm("Desvincular esta conta do MeuSaldo?")) return false;
+      const owner = getOwner();
+      await update((draft) => {
+        delete draft.meuSaldoAccountId;
+        delete draft.meuSaldoAccountEmail;
+      });
+      if (finance) await finance.auth.signOut({ scope: "local" }).catch(() => {});
+      try { localStorage.removeItem(storageKey(owner)); } catch {}
+      scopeCheck(scope);
+      finance = null;
+      financeUser = null;
+      notify("Conta do MeuSaldo desvinculada.");
+      return;
+    }
+
+    await signInAndLink(data, linkForm, scope);
+    notify("Conta do MeuSaldo vinculada.");
+  });
+
+  linkDialog.addEventListener("close", () => linkForm.reset());
 
   function showAccount() {
     const login = $("#payment-login");
@@ -61,7 +172,7 @@ export function initPayments({ $, getState, getSession, update, submit, notify, 
     account.textContent = financeUser ? "Conta do MeuSaldo: " + financeUser.email : "";
   }
 
-  function open(key, record) {
+  async function open(key, record) {
     if (!getSession() || !__MEUSALDO_URL__) {
       notify("O MeuSaldo ainda não está disponível nesta instalação.");
       return;
@@ -70,8 +181,23 @@ export function initPayments({ $, getState, getSession, update, submit, notify, 
     form.reset();
     $("#payment-error").hidden = true;
     $("#payment-item").textContent = (key === "appointments" ? "Corte de " : "Assinatura de ") + record.customer;
-    showAccount();
+    const target = selection;
+    const confirmButton = form.querySelector('[type="submit"]');
+    confirmButton.disabled = true;
+    $("#payment-login").hidden = true;
+    $("#payment-account").hidden = false;
+    $("#payment-account").textContent = "Verificando conta do MeuSaldo…";
     dialog.showModal();
+    try {
+      await restoreAccount(target.session);
+    } catch {
+      // Authentication remains available in the payment dialog.
+    } finally {
+      if (selection === target) {
+        showAccount();
+        confirmButton.disabled = false;
+      }
+    }
   }
 
   dialog.addEventListener("close", () => {
@@ -81,29 +207,14 @@ export function initPayments({ $, getState, getSession, update, submit, notify, 
 
   submit(form, $("#payment-error"), async (data) => {
     const target = selection;
-    const checkSession = () => {
-      if (!target || getSession() !== target.session) throw new Error("A sessão do Malak Du Corte mudou. Entre novamente.");
-    };
+    const checkSession = () => scopeCheck(target?.session);
     checkSession();
-    const client = finance ??= createFinanceClient();
     if (!financeUser) {
-      const email = data.get("email").trim();
-      const password = data.get("password");
-      form.elements.password.value = "";
-      const { data: auth, error } = await client.auth.signInWithPassword({ email, password });
-      checkSession();
-      if (error || !auth.user) throw new Error("Não foi possível entrar no MeuSaldo. Confira e-mail e senha.");
-      financeUser = auth.user;
+      await signInAndLink(data, form, target.session);
       showAccount();
     }
+    const client = finance;
     const accountId = financeUser.id;
-    const linked = getState().meuSaldoAccountId;
-    if (linked && linked !== accountId) {
-      finance = null;
-      financeUser = null;
-      showAccount();
-      throw new Error("Este Malak Du Corte já está vinculado a outra conta do MeuSaldo. Entre com a conta vinculada.");
-    }
 
     const find = (state) => (state[target.key] || []).find((record) => record.id === target.id);
     const record = find(getState());
@@ -116,9 +227,10 @@ export function initPayments({ $, getState, getSession, update, submit, notify, 
       const entry = find(draft);
       if (!entry?.payment || entry.cancelled) throw new Error("Este item não está disponível para lançamento.");
       const payment = entry.payment;
-      const owner = payment.accountId || draft.meuSaldoAccountId;
-      if (owner && owner !== accountId) throw new Error("Entre com a conta do MeuSaldo já vinculada.");
-      draft.meuSaldoAccountId = accountId;
+      if (draft.meuSaldoAccountId !== accountId) throw new Error("O vínculo com o MeuSaldo mudou. Confira em Configurações.");
+      if (payment.accountId && payment.accountId !== accountId) {
+        throw new Error("Este pagamento começou em outra conta do MeuSaldo. Vincule a conta original para conferir.");
+      }
       payment.accountId = accountId;
       payment.categoryId ||= categoryId;
       payment.date ||= brazilDate.format(new Date());

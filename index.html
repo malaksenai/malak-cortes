@@ -88,6 +88,7 @@
         <a id="admin-shortcut" class="header-admin icon-button" href="#admin" aria-label="Painel Admin" hidden><span>Painel</span><span>Admin</span></a>
         <div id="settings-menu" class="cut-menu" popover="auto">
           <a href="#aparencia" id="settings-appearance"><i data-icon="palette"></i> Aparência</a>
+          <button type="button" id="settings-meusaldo"><i data-icon="wallet"></i> MeuSaldo</button>
         </div>
       </div>
     </header>
@@ -236,6 +237,22 @@
       <div id="client-details-contact"></div>
       <div><h3>Agendamentos</h3><ul id="client-details-appointments"></ul></div>
     </div>
+  </dialog>
+  <dialog id="finance-link-dialog" aria-labelledby="finance-link-title">
+    <form id="finance-link-form">
+      <h2 id="finance-link-title">MeuSaldo</h2>
+      <p id="finance-link-status" class="muted" role="status"></p>
+      <div id="finance-link-fields">
+        <label>E-mail do MeuSaldo<input name="email" type="email" autocomplete="off" required></label>
+        <label>Senha do MeuSaldo<input name="password" type="password" autocomplete="off" required></label>
+      </div>
+      <p id="finance-link-error" class="error" role="alert" hidden></p>
+      <div class="actions">
+        <button type="button" data-close>Fechar</button>
+        <button id="finance-link-submit" type="submit" class="primary">Vincular conta</button>
+        <button id="finance-unlink" type="submit" class="error" formnovalidate hidden>Desvincular conta</button>
+      </div>
+    </form>
   </dialog>
   <dialog id="payment-dialog" aria-labelledby="payment-title">
     <form id="payment-form">

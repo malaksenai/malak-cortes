@@ -5,6 +5,7 @@ import { initPayments } from "./payments.js";
 
 const $ = (selector) => document.querySelector(selector);
 const icons = {
+  wallet: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M21 10h-6a2 2 0 0 0 0 4h6m-5-2h.01"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.55V21a2 2 0 0 1-4 0v-.08a1.7 1.7 0 0 0-1.04-1.55 1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.88 1.7 1.7 0 0 0-1.55-1.03H3a2 2 0 0 1 0-4h.08a1.7 1.7 0 0 0 1.55-1.04 1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.7 1.7 0 0 0 1.88.34 1.7 1.7 0 0 0 1.03-1.55V3a2 2 0 0 1 4 0v.08a1.7 1.7 0 0 0 1.04 1.55 1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.88 1.7 1.7 0 0 0 1.55 1.03H21a2 2 0 0 1 0 4h-.08A1.7 1.7 0 0 0 19.4 15Z"/>',
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>',
   "more-vertical-two": '<circle cx="12" cy="8" r="1.4"/><circle cx="12" cy="16" r="1.4"/>',
@@ -937,7 +938,7 @@ $("#quick-theme").addEventListener("click", () => {
   update((draft) => { draft.theme = theme; }).catch((error) => notify(message(error)));
 });
 systemTheme.addEventListener("change", applyTheme);
-const payments = initPayments({ $, getState: () => state, getSession: () => cloud, update, submit, notify, element, button });
+const payments = initPayments({ $, getState: () => state, getSession: () => cloud, getOwner: () => activeUser, update, submit, notify, element, button });
 const renderAgenda = initAgenda({ $, getState: () => state, update, submit, notify, element, button, payments });
 const renderPackages = initPackages({ $, getState: () => state, update, submit, notify, element, button, payments });
 

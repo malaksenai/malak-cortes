@@ -604,3 +604,6 @@ dialog[open] { animation: dialog-in .24s var(--ease) both; }
 
 .agenda-form-actions { flex-wrap: wrap; }
 #remove-appointment { order: -1; margin-inline-end: auto; }
+
+#finance-link-fields { display: grid; gap: 10px; }
+#settings-menu #settings-meusaldo { justify-content: flex-start; border: 0; text-align: start; }
