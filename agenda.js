@@ -341,6 +341,7 @@ export function initAgenda({ $, getState, update, submit, notify, element, butto
         entry.cancelled = true;
       });
       notify("Horário removido da Agenda.");
+      void payments.syncAgenda(true);
       return;
     }
     const selectedClient = data.get("client");
@@ -367,11 +368,12 @@ export function initAgenda({ $, getState, update, submit, notify, element, butto
       if (id && (!entry || entry.cancelled)) throw new Error("Este horário já não está disponível.");
       const fields = { clientId: client.id, customer: client.name, cut, date, time };
       if (entry) Object.assign(entry, fields);
-      else entries.push({ id: crypto.randomUUID(), ...fields, payment: { id: crypto.randomUUID() } });
+      else entries.push({ id: crypto.randomUUID(), ...fields, payment: { id: crypto.randomUUID(), scheduled: true } });
     });
     selected = date;
     render();
     notify(id ? "Horário atualizado." : "Corte marcado.");
+    void payments.syncAgenda(true);
   });
 
   return render;

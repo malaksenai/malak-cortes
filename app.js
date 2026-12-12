@@ -1129,6 +1129,7 @@ async function syncSession(user) {
     render();
     showLogin(false);
     authMessage("");
+    void payments.syncAgenda();
   } catch {
     if (request === cloudLoad) authMessage("O portfólio não pôde ser carregado. Confira a conexão e a configuração do Supabase e tente entrar novamente.");
   }
@@ -1217,6 +1218,7 @@ function startCloud() {
       setTimeout(() => { void syncSession(session?.user); }, 0);
     }
   });
+  window.addEventListener("online", () => { void payments.syncAgenda(); });
   window.addEventListener("focus", () => {
     const destination = cloud;
     if (!destination) return;
@@ -1226,6 +1228,7 @@ function startCloud() {
       if (cloud === destination) {
         state = next;
         render();
+        void payments.syncAgenda();
       }
     }).catch(() => notify("Sem conexão com o portfólio na nuvem."));
   });

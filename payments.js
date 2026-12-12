@@ -21,21 +21,56 @@ async function incomeCategory(client, userId) {
   throw new Error("Não foi possível criar a categoria Cortes no MeuSaldo.");
 }
 
-async function writeIncome(client, payment, description) {
+const cutDescription = "Corte · Malak Du Corte";
+const legacyCutDescription = "Corte pago · Malak Du Corte";
+
+function transactionFilter(client, payment) {
+  return client.from("transactions").select("id, amount, type, is_paid, category_id, description")
+    .eq("id", payment.id).eq("user_id", payment.accountId).maybeSingle();
+}
+
+function matchesIncome(row, payment, description) {
+  return row && Number(row.amount) === amount && row.type === "income"
+    && row.category_id === payment.categoryId
+    && (row.description === description || (description === cutDescription && row.description === legacyCutDescription));
+}
+
+function pendingFilter(query, payment, description) {
+  return query.eq("id", payment.id).eq("user_id", payment.accountId).eq("is_paid", false)
+    .eq("category_id", payment.categoryId).eq("type", "income").eq("amount", amount).eq("description", description);
+}
+
+async function writeIncome(client, payment, description, paid = true) {
   const transaction = {
     id: payment.id, user_id: payment.accountId, category_id: payment.categoryId,
-    description, amount, type: "income", date: payment.date, is_paid: true
+    description, amount, type: "income", date: payment.date, is_paid: paid
   };
+  const failure = "Não foi possível confirmar o lançamento no MeuSaldo. Você pode tentar novamente.";
   const { error } = await client.from("transactions").insert(transaction);
-  if (!error) return;
-  if (error.code === "23505") {
-    const { data } = await client.from("transactions").select("id, amount, type, is_paid, category_id")
-      .eq("id", payment.id).eq("user_id", payment.accountId).maybeSingle();
-    if (data && Number(data.amount) === amount && data.type === "income" && data.is_paid &&
-        data.category_id === payment.categoryId) return;
+  if (!error) return paid;
+  if (error.code !== "23505") throw new Error(failure);
+  const { data, error: readError } = await transactionFilter(client, payment);
+  if (readError) throw new Error(failure);
+  if (!matchesIncome(data, payment, description)) {
     throw new Error("O lançamento já existe no MeuSaldo com informações diferentes. Confira-o antes de tentar novamente.");
   }
-  throw new Error("Não foi possível confirmar o lançamento no MeuSaldo. Você pode tentar novamente.");
+  if (data.is_paid) return true;
+  const changes = paid ? { is_paid: true, date: payment.date } : { date: payment.date };
+  const updated = await pendingFilter(client.from("transactions").update(changes), payment, description).select("id").maybeSingle();
+  if (!updated.error && updated.data) return paid;
+  const latest = await transactionFilter(client, payment);
+  if (matchesIncome(latest.data, payment, description) && latest.data.is_paid) return true;
+  throw new Error(failure);
+}
+
+async function removePendingCut(client, payment) {
+  const { error } = await pendingFilter(client.from("transactions").delete(), payment, cutDescription);
+  if (error) throw new Error("Não foi possível remover o lançamento pendente do MeuSaldo.");
+  const latest = await transactionFilter(client, payment);
+  if (latest.error || (latest.data && (!matchesIncome(latest.data, payment, cutDescription) || !latest.data.is_paid))) {
+    throw new Error("Confira o lançamento no MeuSaldo para finalizar o cancelamento.");
+  }
+  return !!latest.data?.is_paid;
 }
 
 export function initPayments({ $, getState, getSession, getOwner, update, submit, notify, element, button }) {
@@ -44,6 +79,7 @@ export function initPayments({ $, getState, getSession, getOwner, update, submit
   let finance;
   let financeUser;
   let selection;
+  let scheduleQueue = Promise.resolve();
 
   const linkForm = $("#finance-link-form");
   const linkDialog = $("#finance-link-dialog");
@@ -72,6 +108,69 @@ export function initPayments({ $, getState, getSession, getOwner, update, submit
     const { data, error } = await client.auth.getUser();
     scopeCheck(scope);
     if (!error && data.user?.id === ownerId) financeUser = data.user;
+  }
+
+  function syncAgenda(report = false) {
+    const scope = getSession();
+    if (!scope || !__MEUSALDO_URL__) return Promise.resolve();
+    const task = scheduleQueue.then(async () => {
+      if (scope !== getSession()) return;
+      const linked = getState().meuSaldoAccountId;
+      if (!linked) {
+        if (report) notify("Horário salvo na Agenda. Vincule o MeuSaldo para sincronizar.");
+        return;
+      }
+      const waiting = () => (getState().appointments || []).filter((entry) => {
+        const p = entry.payment;
+        if (!p || p.paid || (!p.scheduled && !p.syncedDate) || (p.accountId && p.accountId !== linked)) return false;
+        return entry.cancelled ? !!p.accountId && !p.removed : p.syncedDate !== entry.date;
+      });
+      if (!waiting().length) return;
+      await restoreAccount(scope);
+      if (financeUser?.id !== linked) {
+        if (report) notify("Horário atualizado. Reconecte o MeuSaldo para sincronizar.");
+        return;
+      }
+      const client = finance;
+      for (const candidate of waiting()) {
+        scopeCheck(scope);
+        const categoryId = candidate.payment.categoryId || await incomeCategory(client, linked);
+        scopeCheck(scope);
+        let action;
+        await update((draft) => {
+          const entry = (draft.appointments || []).find(({ id }) => id === candidate.id);
+          const payment = entry?.payment;
+          if (!payment || payment.paid || draft.meuSaldoAccountId !== linked ||
+            (payment.accountId && payment.accountId !== linked)) return;
+          if (entry.cancelled ? (!payment.accountId || payment.removed) : payment.syncedDate === entry.date) return;
+          payment.accountId = linked;
+          payment.categoryId ||= categoryId;
+          action = { payment: { ...payment, date: entry.date }, cancelled: !!entry.cancelled };
+        });
+        if (!action) continue;
+        scopeCheck(scope);
+        const paid = action.cancelled
+          ? await removePendingCut(client, action.payment)
+          : await writeIncome(client, action.payment, cutDescription, false);
+        scopeCheck(scope);
+        await update((draft) => {
+          const entry = (draft.appointments || []).find(({ id }) => id === candidate.id);
+          const payment = entry?.payment;
+          if (payment?.id !== action.payment.id) return;
+          if (paid) payment.paid = true;
+          else if (action.cancelled) payment.removed = true;
+          else {
+            payment.syncedDate = action.payment.date;
+            delete payment.removed;
+          }
+        });
+      }
+      if (waiting().length) void syncAgenda(report);
+    });
+    scheduleQueue = task.catch(() => {
+      if (scope === getSession() && report) notify("Horário atualizado. A sincronização com o MeuSaldo vai ser tentada de novo.");
+    });
+    return scheduleQueue;
   }
 
   async function signInAndLink(values, sourceForm, scope) {
@@ -158,6 +257,7 @@ export function initPayments({ $, getState, getSession, getOwner, update, submit
 
     await signInAndLink(data, linkForm, scope);
     notify("Conta do MeuSaldo vinculada.");
+    void syncAgenda(true);
   });
 
   linkDialog.addEventListener("close", () => linkForm.reset());
@@ -239,7 +339,7 @@ export function initPayments({ $, getState, getSession, getOwner, update, submit
     checkSession();
     if (pending.paid) return;
 
-    const description = target.key === "appointments" ? "Corte pago · Malak Du Corte" : "Pacote pago · Malak Du Corte";
+    const description = target.key === "appointments" ? cutDescription : "Pacote pago · Malak Du Corte";
     await writeIncome(client, pending, description);
     checkSession();
     await update((draft) => {
@@ -251,10 +351,11 @@ export function initPayments({ $, getState, getSession, getOwner, update, submit
   });
 
   return {
+    syncAgenda,
     control(key, record) {
       if (!record.payment || !__MEUSALDO_URL__ || !getSession()) return null;
       if (record.payment.paid) return element("span", "payment-control payment-confirmed", "Pago · MeuSaldo");
-      const action = button(record.payment.accountId ? "Conferir pagamento" : "Marcar como pago", () => open(key, record));
+      const action = button(record.payment.accountId && !record.payment.syncedDate && !record.payment.scheduled ? "Conferir pagamento" : "Marcar como pago", () => open(key, record));
       action.classList.add("payment-control");
       return action;
     },
