@@ -104,7 +104,7 @@ export function initAgenda({ $, getState, update, submit, notify, element, butto
       .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
     history.replaceChildren(...appointments.map((entry) => element("li", "",
       shortLabel.format(asDate(entry.date)) + " de " + entry.date.slice(0, 4) + " · " + entry.time
-      + (entry.cut ? " · " + entry.cut : ""))));
+      + (entry.cut ? " · " + entry.cut : "") + (entry.cancelled ? " · Cancelado" : ""))));
     if (!appointments.length) history.append(element("li", "muted", "Nenhum agendamento."));
     $("#client-details-dialog").showModal();
   }
@@ -167,6 +167,7 @@ export function initAgenda({ $, getState, update, submit, notify, element, butto
 
   function openAppointment(date, appointment) {
     editingId = appointment?.id;
+    $("#remove-appointment").hidden = !appointment;
     form.reset();
     $("#appointment-title").textContent = appointment ? "Editar horário" : "Marcar corte";
     $("#appointment-error").hidden = true;
@@ -209,6 +210,7 @@ export function initAgenda({ $, getState, update, submit, notify, element, butto
     const current = today();
     const byDate = new Map();
     for (const entry of getState().appointments || []) {
+      if (entry.cancelled) continue;
       if (!byDate.has(entry.date)) byDate.set(entry.date, []);
       byDate.get(entry.date).push(entry);
     }
@@ -329,8 +331,18 @@ export function initAgenda({ $, getState, update, submit, notify, element, butto
     notify(id ? "Cliente atualizado." : "Cliente salvo.");
   });
 
-  submit(form, $("#appointment-error"), async (data) => {
+  submit(form, $("#appointment-error"), async (data, submitter) => {
     const id = editingId;
+    if (submitter?.id === "remove-appointment") {
+      if (!id || !confirm("Remover este horário da Agenda?")) return false;
+      await update((draft) => {
+        const entry = (draft.appointments || []).find((item) => item.id === id);
+        if (!entry) throw new Error("Este horário já não está disponível.");
+        entry.cancelled = true;
+      });
+      notify("Horário removido da Agenda.");
+      return;
+    }
     const selectedClient = data.get("client");
     const name = data.get("customer")?.trim();
     const phone = selectedClient === newClient ? normalizePhone(data.get("phone") || "") : "";
@@ -352,7 +364,7 @@ export function initAgenda({ $, getState, update, submit, notify, element, butto
 
       const entries = draft.appointments ??= [];
       const entry = entries.find((item) => item.id === id);
-      if (id && !entry) throw new Error("Este horário já não está disponível.");
+      if (id && (!entry || entry.cancelled)) throw new Error("Este horário já não está disponível.");
       const fields = { clientId: client.id, customer: client.name, cut, date, time };
       if (entry) Object.assign(entry, fields);
       else entries.push({ id: crypto.randomUUID(), ...fields, payment: { id: crypto.randomUUID() } });

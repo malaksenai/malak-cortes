@@ -601,3 +601,6 @@ dialog[open] { animation: dialog-in .24s var(--ease) both; }
 #payment-login { display: grid; gap: 10px; }
 .payment-control { margin-top: 6px; font-size: .8rem; }
 .payment-confirmed { display: block; color: var(--accent); }
+
+.agenda-form-actions { flex-wrap: wrap; }
+#remove-appointment { order: -1; margin-inline-end: auto; }

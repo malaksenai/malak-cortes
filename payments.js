@@ -107,14 +107,14 @@ export function initPayments({ $, getState, getSession, update, submit, notify, 
 
     const find = (state) => (state[target.key] || []).find((record) => record.id === target.id);
     const record = find(getState());
-    if (!record?.payment) throw new Error("Este item não está disponível para lançamento.");
+    if (!record?.payment || record.cancelled) throw new Error("Este item não está disponível para lançamento.");
     if (record.payment.paid) return;
     const categoryId = record.payment.categoryId || await incomeCategory(client, accountId);
     checkSession();
     let pending;
     await update((draft) => {
       const entry = find(draft);
-      if (!entry?.payment) throw new Error("Este item não está disponível para lançamento.");
+      if (!entry?.payment || entry.cancelled) throw new Error("Este item não está disponível para lançamento.");
       const payment = entry.payment;
       const owner = payment.accountId || draft.meuSaldoAccountId;
       if (owner && owner !== accountId) throw new Error("Entre com a conta do MeuSaldo já vinculada.");

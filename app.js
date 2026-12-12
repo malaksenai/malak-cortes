@@ -698,8 +698,8 @@ function submit(form, errorBox, save) {
     controls.forEach((control) => { control.disabled = true; });
     errorBox.hidden = true;
     try {
-      await save(new FormData(form));
-      form.closest("dialog").close();
+      const result = await save(new FormData(form), event.submitter);
+      if (result !== false) form.closest("dialog").close();
     } catch (error) {
       errorBox.textContent = message(error);
       errorBox.hidden = false;
