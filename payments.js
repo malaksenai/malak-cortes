@@ -89,6 +89,17 @@ async function removePendingCut(client, payment, description) {
   return !!latest.data?.is_paid;
 }
 
+async function updateLegacyCutName(client, payment, description) {
+  const { data, error } = await transactionFilter(client, payment);
+  if (error) throw new Error("Não foi possível conferir os nomes no MeuSaldo.");
+  if (!matchesIncome(data, payment, description) || !legacyCutDescriptions.includes(data.description)) return;
+
+  const result = await client.from("transactions").update({ description })
+    .eq("id", payment.id).eq("user_id", payment.accountId).eq("category_id", payment.categoryId)
+    .eq("type", "income").eq("amount", amount).eq("description", data.description);
+  if (result.error) throw new Error("Não foi possível atualizar o nome no MeuSaldo.");
+}
+
 export function initPayments({ $, getState, getSession, getOwner, update, submit, notify, element, button }) {
   const dialog = $("#payment-dialog");
   const form = $("#payment-form");
@@ -141,7 +152,12 @@ export function initPayments({ $, getState, getSession, getOwner, update, submit
         if (!p || p.paid || (!p.scheduled && !p.syncedDate) || (p.accountId && p.accountId !== linked)) return false;
         return entry.cancelled ? !!p.accountId && !p.removed : p.syncedDate !== entry.date;
       });
-      if (!waiting().length) return;
+      const missingNames = () => (getState().appointments || []).filter((entry) => {
+        const p = entry.payment;
+        return p?.accountId === linked && p.categoryId && !p.nameSynced &&
+          (p.paid || (!entry.cancelled && p.syncedDate));
+      });
+      if (!waiting().length && !missingNames().length) return;
       await restoreAccount(scope);
       if (financeUser?.id !== linked) {
         if (report) notify("Horário atualizado. Reconecte o MeuSaldo para sincronizar.");
@@ -177,8 +193,18 @@ export function initPayments({ $, getState, getSession, getOwner, update, submit
           else if (action.cancelled) payment.removed = true;
           else {
             payment.syncedDate = action.payment.date;
+            payment.nameSynced = true;
             delete payment.removed;
           }
+        });
+      }
+      for (const candidate of missingNames()) {
+        scopeCheck(scope);
+        await updateLegacyCutName(client, candidate.payment, describeCut(candidate.customer));
+        scopeCheck(scope);
+        await update((draft) => {
+          const entry = (draft.appointments || []).find(({ id }) => id === candidate.id);
+          if (entry?.payment?.id === candidate.payment.id) entry.payment.nameSynced = true;
         });
       }
       if (waiting().length) void syncAgenda(report);
@@ -365,6 +391,7 @@ export function initPayments({ $, getState, getSession, getOwner, update, submit
       entry.payment.paid = true;
     });
     notify("Pago · R$ 25,00 registrados no MeuSaldo.");
+    if (target.key === "appointments") void syncAgenda();
   });
 
   return {
