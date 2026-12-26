@@ -36,6 +36,7 @@ const defaults = () => ({
     { id: "social", name: "Social", color: "#266ac7" }
   ],
   cuts: [],
+  cutGuides: {},
   timer: blankTimer(),
   theme: "brand",
   accent: "azul",
@@ -52,7 +53,7 @@ let cutId;
 let categoryId;
 let noticeTimeout;
 const systemTheme = matchMedia("(prefers-color-scheme: dark)");
-const pages = { portfolio: "Portfólio", cronometro: "Cronômetro", categorias: "Categorias e clientes", agenda: "Agenda", pacotes: "Pacotes", aparencia: "Aparência", admin: "Admin" };
+const pages = { portfolio: "Portfólio", cortes: "Cortes", cronometro: "Cronômetro", categorias: "Categorias e clientes", agenda: "Agenda", pacotes: "Pacotes", aparencia: "Aparência", admin: "Admin" };
 const photoUrls = [];
 let canAdmin = false;
 let appearanceClicks = 0;
@@ -627,10 +628,169 @@ function render() {
     }));
   fillSelect($("#target-cut"), timerTargets, "Selecione um corte da Agenda");
   renderGallery();
+  renderGuides();
   renderCategories();
   renderPackages();
   renderAgenda();
   renderTimer();
+}
+
+
+let selectedGuideCutId = null;
+let guideView = "steps";
+let guidePortfolioCutId = null;
+
+function renderGuides() {
+  const library = $("#cuts-library");
+  if (!library) return;
+  library.replaceChildren();
+  const term = searchText($("#guide-search").value);
+  const category = $("#guide-category-filter").value;
+  fillSelect($("#guide-category-filter"), state.categories, "Todas as categorias", category);
+  const cuts = state.cuts.filter((cut) =>
+    (!category || cut.category === category) && (!term || searchText(cut.name).includes(term))
+  );
+  $("#guide-count").textContent = state.cuts.length + (state.cuts.length === 1 ? " corte cadastrado" : " cortes cadastrados");
+  if (!cuts.length) {
+    $("#cut-guide-detail").hidden = true;
+    library.append(empty(state.cuts.length ? "Nenhum corte encontrado" : "Nenhum corte cadastrado",
+      state.cuts.length ? "Tente outro nome ou categoria." : "Cadastre cortes no Portfólio. Eles aparecerão automaticamente nesta biblioteca.", "cut"));
+    return;
+  }
+  for (const cut of cuts) {
+    const categoryName = state.categories.find((item) => item.id === cut.category)?.name || "Sem categoria";
+    const item = element("button", "guide-library-card" + (cut.id === selectedGuideCutId ? " selected" : ""));
+    item.type = "button";
+    const image = element(cut.photo ? "img" : "span", cut.photo ? "guide-library-photo" : "guide-library-placeholder");
+    if (cut.photo) {
+      image.alt = cut.name;
+      image.loading = "lazy";
+      image.draggable = false;
+      photoUrl(cut.photo).then((url) => { if (image.isConnected) image.src = url; }).catch(() => {});
+    } else {
+      image.textContent = "✂";
+    }
+    const info = element("span", "guide-library-info");
+    info.append(element("strong", "", cut.name), element("small", "", categoryName));
+    item.append(image, info, element("span", "guide-open-indicator", "›"));
+    item.addEventListener("click", () => {
+      selectedGuideCutId = cut.id;
+      guidePortfolioCutId = cut.id;
+      guideView = "steps";
+      renderGuides();
+    });
+    library.append(item);
+  }
+  const selected = cuts.find((cut) => cut.id === selectedGuideCutId) || cuts[0];
+  if (selected.id !== selectedGuideCutId) selectedGuideCutId = selected.id;
+  $("#cut-guide-detail").hidden = false;
+  $("#guide-cut-name").textContent = selected.name;
+  $("#guide-cut-category").textContent = state.categories.find((item) => item.id === selected.category)?.name || "Sem categoria";
+  renderGuideView();
+}
+
+function openGuideEditor() {
+  const cut = state.cuts.find((item) => item.id === selectedGuideCutId);
+  if (!cut) return;
+  const guide = state.cutGuides?.[cut.id] || {};
+  const form = $("#guide-form");
+  form.reset();
+  form.elements.steps.value = guide.steps || "";
+  form.elements.notes.value = guide.notes || "";
+  form.elements.referenceUrl.value = guide.referenceUrl || "";
+  $("#guide-error").hidden = true;
+  $("#guide-dialog-title").textContent = "Guia · " + cut.name;
+  $("#guide-dialog").showModal();
+}
+
+function renderGuideView() {
+  const cut = state.cuts.find((item) => item.id === selectedGuideCutId);
+  if (!cut) return;
+  const guide = state.cutGuides?.[cut.id] || {};
+  const content = $("#guide-view-content");
+  content.replaceChildren();
+  document.querySelectorAll("[data-guide-view]").forEach((tab) => {
+    const active = tab.dataset.guideView === guideView;
+    tab.classList.toggle("is-active", active);
+    tab.setAttribute("aria-selected", String(active));
+  });
+  if (guideView === "steps") {
+    const title = element("h3", "", "Sequência de pentes");
+    content.append(title);
+    const steps = String(guide.steps || "").split(/\\r?\\n/).map((line) => line.trim()).filter(Boolean);
+    if (!steps.length) {
+      content.append(empty("Guia ainda não configurado", "Adicione a sequência de pentes e suas regulagens para este corte.", "tags"));
+    } else {
+      const list = element("ol", "guide-steps");
+      steps.forEach((step) => list.append(element("li", "", step)));
+      content.append(list);
+    }
+    if (guide.notes) {
+      const notes = element("div", "guide-notes");
+      notes.append(element("h3", "", "Observações técnicas"), element("p", "", guide.notes));
+      content.append(notes);
+    }
+    content.append(button("Editar sequência e observações", openGuideEditor));
+  } else if (guideView === "internet") {
+    content.append(element("h3", "", "Referência do resultado final"));
+    const searchUrl = "https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(cut.name + " haircut result");
+    const search = element("a", "guide-search-link", "Pesquisar imagens deste corte na internet ↗");
+    search.href = searchUrl;
+    search.target = "_blank";
+    search.rel = "noopener noreferrer";
+    content.append(search);
+    const reference = safeGuideUrl(guide.referenceUrl);
+    if (reference) {
+      const image = element("img", "guide-reference-image");
+      image.src = reference;
+      image.alt = "Referência do resultado final: " + cut.name;
+      image.loading = "lazy";
+      image.referrerPolicy = "no-referrer";
+      image.addEventListener("error", () => {
+        image.replaceWith(element("p", "muted", "Não foi possível carregar esta imagem. Confira o link salvo no guia."));
+      }, { once: true });
+      content.append(image);
+    } else {
+      content.append(element("p", "muted", "Ainda não há uma imagem de referência salva. Pesquise o corte na internet, copie o endereço direto da imagem e adicione em “Editar guia”."));
+    }
+    content.append(button("Adicionar ou alterar imagem de referência", openGuideEditor));
+  } else {
+    content.append(element("h3", "", "Comparar com o portfólio"));
+    const select = element("select", "guide-portfolio-select");
+    select.setAttribute("aria-label", "Escolher corte do portfólio");
+    const options = state.cuts.map((item) => new Option(item.name, item.id));
+    select.replaceChildren(...options);
+    if (state.cuts.some((item) => item.id === guidePortfolioCutId)) select.value = guidePortfolioCutId;
+    else select.value = cut.id;
+    guidePortfolioCutId = select.value;
+    select.addEventListener("change", () => {
+      guidePortfolioCutId = select.value;
+      renderGuideView();
+    });
+    content.append(select);
+    const portfolioCut = state.cuts.find((item) => item.id === select.value);
+    if (portfolioCut?.photo) {
+      const image = element("img", "guide-reference-image");
+      image.alt = portfolioCut.name + " — foto do portfólio";
+      image.loading = "lazy";
+      content.append(image);
+      photoUrl(portfolioCut.photo).then((url) => { if (image.isConnected) image.src = url; }).catch(() => {
+        if (image.isConnected) image.alt = "Foto indisponível";
+      });
+    } else {
+      content.append(empty("Este corte não tem foto", "Adicione uma foto ao corte no Portfólio para visualizá-la aqui.", "cut"));
+    }
+    content.append(element("p", "muted", "Imagem original cadastrada no seu Portfólio: " + portfolioCut.name));
+  }
+}
+
+function safeGuideUrl(value) {
+  try {
+    const url = new URL(value);
+    return ["https:", "http:"].includes(url.protocol) ? url.href : "";
+  } catch {
+    return "";
+  }
 }
 
 const cutForm = $("#cut-form");
@@ -840,6 +1000,48 @@ $("#link-time").addEventListener("submit", async (event) => {
 });
 
 $("#new-cut").addEventListener("click", () => openCut());
+$("#guide-search").addEventListener("input", renderGuides);
+$("#guide-category-filter").addEventListener("change", renderGuides);
+$("#edit-cut-guide").addEventListener("click", openGuideEditor);
+$("#guide-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const error = $("#guide-error");
+  const save = form.querySelector('button[type="submit"]');
+  save.disabled = true;
+  error.hidden = true;
+  try {
+    const cut = state.cuts.find((item) => item.id === selectedGuideCutId);
+    if (!cut) throw new Error("Selecione um corte do portfólio.");
+    const data = new FormData(form);
+    const referenceUrl = String(data.get("referenceUrl") || "").trim();
+    if (referenceUrl && !/^https?:\\/\\//i.test(referenceUrl)) throw new Error("Informe um link HTTPS ou HTTP válido.");
+    await update((draft) => {
+      draft.cutGuides ||= {};
+      draft.cutGuides[cut.id] = {
+        steps: String(data.get("steps") || "").trim(),
+        notes: String(data.get("notes") || "").trim(),
+        referenceUrl
+      };
+    });
+    $("#guide-dialog").close();
+    guideView = "steps";
+    renderGuides();
+    notify("Guia de " + cut.name + " salvo.");
+  } catch (reason) {
+    error.textContent = message(reason);
+    error.hidden = false;
+  } finally {
+    save.disabled = false;
+  }
+});
+document.querySelectorAll("[data-guide-view]").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    guideView = tab.dataset.guideView;
+    renderGuideView();
+  });
+});
+
 $("#new-category").addEventListener("click", () => openCategory());
 $("#search").addEventListener("input", renderGallery);
 $("#filter").addEventListener("change", renderGallery);
