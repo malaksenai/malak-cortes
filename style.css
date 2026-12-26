@@ -640,3 +640,9 @@ dialog[open] { animation: dialog-in .24s var(--ease) both; }
   .guide-tabs { margin-inline:-2px; }
   .guide-tab { font-size:12px; padding-inline:10px; }
 }
+
+
+/* Desenho vetorial das faixas de trabalho dos pentes */
+.clipper-guide-diagram { width:100%; overflow:hidden; border:1px solid var(--border); border-radius:16px; background:radial-gradient(ellipse at 30% 45%, color-mix(in srgb,var(--accent) 12%,var(--panel)),var(--panel) 72%); }
+.clipper-guide-diagram svg { display:block; width:100%; height:auto; }
+@media(max-width:560px) { .clipper-guide-diagram svg { min-width:590px; } .clipper-guide-diagram { overflow-x:auto; } }
