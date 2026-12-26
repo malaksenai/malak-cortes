@@ -71,7 +71,6 @@
     <a class="brand" href="#portfolio"><img class="brand-logo" src="./logo-fkl.webp" width="44" height="44" alt=""> Malak <b>Du Corte</b></a>
     <nav aria-label="Menu principal" class="navigation">
       <a href="#portfolio"><i data-icon="grid"></i> Portfólio</a>
-      <a href="#cortes"><i data-icon="cut"></i> Cortes</a>
       <a href="#cronometro"><i data-icon="timer"></i> Cronômetro</a>
       <a href="#categorias"><i data-icon="tags"></i> <span>Categorias e clientes</span></a>
       <a href="#agenda"><i data-icon="calendar"></i> Agenda</a>
@@ -116,29 +115,6 @@
           </fieldset>
         </div>
         <div id="gallery" data-grid="large"></div>
-      </section>
-      <section id="cortes" hidden>
-        <div class="heading">
-          <div><h1>Biblioteca de cortes</h1><p>Consulte os cortes já cadastrados no seu portfólio e abra o guia técnico de cada um.</p></div>
-          <span id="guide-count" class="muted"></span>
-        </div>
-        <div class="panel filters">
-          <label class="search"><i data-icon="search"></i><input id="guide-search" type="search" placeholder="Buscar corte pelo nome" aria-label="Buscar corte"></label>
-          <select id="guide-category-filter" aria-label="Filtrar cortes por categoria"></select>
-        </div>
-        <div id="cuts-library" class="guide-library"></div>
-        <section id="cut-guide-detail" class="guide-detail" hidden>
-          <div class="heading guide-detail-heading">
-            <div><p class="eyebrow">GUIA DO CORTE</p><h2 id="guide-cut-name"></h2><p id="guide-cut-category" class="muted"></p></div>
-            <button type="button" id="edit-cut-guide">Editar guia</button>
-          </div>
-          <div class="guide-tabs" role="tablist" aria-label="Visualização do corte">
-            <button type="button" class="guide-tab is-active" data-guide-view="steps" role="tab" aria-selected="true">Guias de pente</button>
-            <button type="button" class="guide-tab" data-guide-view="internet" role="tab" aria-selected="false">Resultado da internet</button>
-            <button type="button" class="guide-tab" data-guide-view="portfolio" role="tab" aria-selected="false">Corte do portfólio</button>
-          </div>
-          <div id="guide-view-content" class="panel guide-view-content"></div>
-        </section>
       </section>
       <section id="cronometro" hidden>
         <div class="heading"><div><h1>Cronômetro</h1><p>Meça a duração e vincule o tempo a um corte marcado na Agenda.</p></div></div>
@@ -349,18 +325,6 @@
       <label id="remove-photo-row" class="check" hidden><input name="removePhoto" type="checkbox"> Remover foto atual</label>
       <p id="cut-error" class="error" role="alert" hidden></p>
       <div class="actions"><button type="button" data-close>Cancelar</button><button class="primary" type="submit">Salvar corte</button></div>
-    </form>
-  </dialog>
-  <dialog id="guide-dialog" aria-labelledby="guide-dialog-title">
-    <form id="guide-form">
-      <h2 id="guide-dialog-title">Editar guia do corte</h2>
-      <p class="muted">Cadastre a sequência de pentes, uma observação técnica e uma imagem de referência encontrada na internet.</p>
-      <label>Sequência de pentes<textarea name="steps" rows="7" placeholder="Ex.:\n0 aberta — marcação inicial\n0 fechada — suavizar a primeira linha\n0,5 — transição inferior\n1 — região intermediária" maxlength="5000"></textarea></label>
-      <label>Observações técnicas<textarea name="notes" rows="3" placeholder="Altura do degradê, alavanca, conexão com o topo..." maxlength="2000"></textarea></label>
-      <label>Link de imagem do resultado final (internet)<input name="referenceUrl" type="url" placeholder="https://..."></label>
-      <p class="muted">Use o endereço direto de uma imagem. Você também poderá abrir uma busca de imagens pelo nome do corte.</p>
-      <p id="guide-error" class="error" role="alert" hidden></p>
-      <div class="actions"><button type="button" data-close>Cancelar</button><button type="submit" class="primary">Salvar guia</button></div>
     </form>
   </dialog>
   <dialog id="category-dialog" aria-labelledby="category-title">
