@@ -53,7 +53,7 @@ let cutId;
 let categoryId;
 let noticeTimeout;
 const systemTheme = matchMedia("(prefers-color-scheme: dark)");
-const pages = { portfolio: "Portfólio", cortes: "Cortes", cronometro: "Cronômetro", categorias: "Categorias e clientes", agenda: "Agenda", pacotes: "Pacotes", aparencia: "Aparência", admin: "Admin" };
+const pages = { portfolio: "Portfólio", cronometro: "Cronômetro", categorias: "Categorias e clientes", agenda: "Agenda", pacotes: "Pacotes", aparencia: "Aparência", admin: "Admin" };
 const photoUrls = [];
 let canAdmin = false;
 let appearanceClicks = 0;
@@ -628,174 +628,12 @@ function render() {
     }));
   fillSelect($("#target-cut"), timerTargets, "Selecione um corte da Agenda");
   renderGallery();
-  renderGuides();
   renderCategories();
   renderPackages();
   renderAgenda();
   renderTimer();
 }
 
-
-let selectedGuideCutId = null;
-let guideView = "steps";
-let guidePortfolioCutId = null;
-
-function renderGuides() {
-  const library = $("#cuts-library");
-  if (!library) return;
-  library.replaceChildren();
-  const term = searchText($("#guide-search").value);
-  const category = $("#guide-category-filter").value;
-  fillSelect($("#guide-category-filter"), state.categories, "Todas as categorias", category);
-  const cuts = state.cuts.filter((cut) =>
-    (!category || cut.category === category) && (!term || searchText(cut.name).includes(term))
-  );
-  $("#guide-count").textContent = state.cuts.length + (state.cuts.length === 1 ? " corte cadastrado" : " cortes cadastrados");
-  if (!cuts.length) {
-    $("#cut-guide-detail").hidden = true;
-    library.append(empty(state.cuts.length ? "Nenhum corte encontrado" : "Nenhum corte cadastrado",
-      state.cuts.length ? "Tente outro nome ou categoria." : "Cadastre cortes no Portfólio. Eles aparecerão automaticamente nesta biblioteca.", "cut"));
-    return;
-  }
-  for (const cut of cuts) {
-    const categoryName = state.categories.find((item) => item.id === cut.category)?.name || "Sem categoria";
-    const item = element("button", "guide-library-card" + (cut.id === selectedGuideCutId ? " selected" : ""));
-    item.type = "button";
-    const image = element(cut.photo ? "img" : "span", cut.photo ? "guide-library-photo" : "guide-library-placeholder");
-    if (cut.photo) {
-      image.alt = cut.name;
-      image.loading = "lazy";
-      image.draggable = false;
-      photoUrl(cut.photo).then((url) => { if (image.isConnected) image.src = url; }).catch(() => {});
-    } else {
-      image.textContent = "✂";
-    }
-    const info = element("span", "guide-library-info");
-    info.append(element("strong", "", cut.name), element("small", "", categoryName));
-    item.append(image, info, element("span", "guide-open-indicator", "›"));
-    item.addEventListener("click", () => {
-      selectedGuideCutId = cut.id;
-      guidePortfolioCutId = cut.id;
-      guideView = "steps";
-      renderGuides();
-    });
-    library.append(item);
-  }
-  const selected = cuts.find((cut) => cut.id === selectedGuideCutId) || cuts[0];
-  if (selected.id !== selectedGuideCutId) selectedGuideCutId = selected.id;
-  $("#cut-guide-detail").hidden = false;
-  $("#guide-cut-name").textContent = selected.name;
-  $("#guide-cut-category").textContent = state.categories.find((item) => item.id === selected.category)?.name || "Sem categoria";
-  renderGuideView();
-}
-
-function openGuideEditor() {
-  const cut = state.cuts.find((item) => item.id === selectedGuideCutId);
-  if (!cut) return;
-  const guide = state.cutGuides?.[cut.id] || {};
-  const form = $("#guide-form");
-  form.reset();
-  form.elements.steps.value = guide.steps || "";
-  form.elements.notes.value = guide.notes || "";
-  form.elements.referenceUrl.value = guide.referenceUrl || "";
-  $("#guide-error").hidden = true;
-  $("#guide-dialog-title").textContent = "Guia · " + cut.name;
-  $("#guide-dialog").showModal();
-}
-
-function renderGuideView() {
-  const cut = state.cuts.find((item) => item.id === selectedGuideCutId);
-  if (!cut) return;
-  const guide = state.cutGuides?.[cut.id] || {};
-  const content = $("#guide-view-content");
-  content.replaceChildren();
-  document.querySelectorAll("[data-guide-view]").forEach((tab) => {
-    const active = tab.dataset.guideView === guideView;
-    tab.classList.toggle("is-active", active);
-    tab.setAttribute("aria-selected", String(active));
-  });
-  if (guideView === "steps") {
-    const title = element("h3", "", "Desenho técnico — marcações dos pentes");
-    content.append(title);
-    const diagram = element("div", "clipper-guide-diagram");
-    diagram.setAttribute("role", "img");
-    diagram.setAttribute("aria-label", "Desenho lateral de uma cabeça com as faixas de trabalho dos pentes 0, 0.5, 1, 1.5 e 2");
-    diagram.innerHTML = '<svg viewBox="0 0 760 430" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="guide-skin" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e7b58e"/><stop offset="1" stop-color="#9d6249"/></linearGradient><linearGradient id="guide-hair" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#35302f"/><stop offset="1" stop-color="#090a0c"/></linearGradient><clipPath id="guide-head-clip"><path d="M178 353 Q160 322 166 270 Q171 222 203 180 Q227 145 275 133 Q342 111 397 153 Q438 185 432 240 L423 310 Q419 341 446 370 L446 405 L211 405 Q196 382 178 353Z"/></clipPath></defs><path d="M178 353 Q160 322 166 270 Q171 222 203 180 Q227 145 275 133 Q342 111 397 153 Q438 185 432 240 L423 310 Q419 341 446 370 L446 405 L211 405 Q196 382 178 353Z" fill="url(#guide-skin)" stroke="#f1c6a5" stroke-width="3"/><path d="M170 254 Q158 182 220 125 Q279 72 362 99 Q433 122 448 190 Q421 167 397 174 Q365 149 335 167 Q293 182 267 167 Q224 177 208 223Z" fill="url(#guide-hair)" stroke="#5b514d" stroke-width="3"/><ellipse cx="385" cy="268" rx="25" ry="34" fill="#bd8063" stroke="#754b3c" stroke-width="4"/><g clip-path="url(#guide-head-clip)" fill="none" stroke-width="15" opacity=".92"><path d="M160 335 Q260 318 440 336" stroke="#e3b34e"/><path d="M158 310 Q264 293 441 311" stroke="#d58b45"/><path d="M158 285 Q264 268 442 286" stroke="#b96d43"/><path d="M160 260 Q267 243 442 261" stroke="#8b6048"/><path d="M163 235 Q273 220 442 237" stroke="#5b514a"/></g><g fill="#f6f1e9" font-family="Arial,sans-serif" font-size="16" font-weight="700"><text x="485" y="118">PENTE 2</text><text x="485" y="143" font-size="13" font-weight="400">Conectar com o topo</text><text x="485" y="177">PENTE 1.5</text><text x="485" y="202" font-size="13" font-weight="400">Suavizar a transição</text><text x="485" y="236">PENTE 1</text><text x="485" y="261" font-size="13" font-weight="400">Trabalhar o meio</text><text x="485" y="295">PENTE 0.5</text><text x="485" y="320" font-size="13" font-weight="400">Apagar a linha</text><text x="485" y="354">PENTE 0</text><text x="485" y="379" font-size="13" font-weight="400">Marcação inicial</text></g><g stroke="#d8b15d" stroke-width="2" fill="none"><path d="M435 237 L470 124"/><path d="M435 261 L470 183"/><path d="M435 286 L470 242"/><path d="M435 311 L470 301"/><path d="M435 336 L470 360"/></g><text x="28" y="34" fill="#d8b15d" font-family="Arial,sans-serif" font-size="15" font-weight="700">VISTA LATERAL • ESQUEMA ILUSTRATIVO</text><text x="28" y="407" fill="#a9a9ad" font-family="Arial,sans-serif" font-size="12">As alturas variam conforme o tipo de degradê e o formato da cabeça.</text></svg>';
-    const steps = String(guide.steps || "").split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-    if (!steps.length) {
-      content.append(empty("Guia ainda não configurado", "Adicione a sequência de pentes e suas regulagens para este corte.", "tags"));
-    } else {
-      const list = element("ol", "guide-steps");
-      steps.forEach((step) => list.append(element("li", "", step)));
-      content.append(list);
-    }
-    if (guide.notes) {
-      const notes = element("div", "guide-notes");
-      notes.append(element("h3", "", "Observações técnicas"), element("p", "", guide.notes));
-      content.append(notes);
-    }
-    content.append(button("Editar sequência e observações", openGuideEditor));
-  } else if (guideView === "internet") {
-    content.append(element("h3", "", "Referência do resultado final"));
-    const searchUrl = "https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(cut.name + " haircut result");
-    const search = element("a", "guide-search-link", "Pesquisar imagens deste corte na internet ↗");
-    search.href = searchUrl;
-    search.target = "_blank";
-    search.rel = "noopener noreferrer";
-    content.append(search);
-    const reference = safeGuideUrl(guide.referenceUrl);
-    if (reference) {
-      const image = element("img", "guide-reference-image");
-      image.src = reference;
-      image.alt = "Referência do resultado final: " + cut.name;
-      image.loading = "lazy";
-      image.referrerPolicy = "no-referrer";
-      image.addEventListener("error", () => {
-        image.replaceWith(element("p", "muted", "Não foi possível carregar esta imagem. Confira o link salvo no guia."));
-      }, { once: true });
-      content.append(image);
-    } else {
-      content.append(element("p", "muted", "Ainda não há uma imagem de referência salva. Pesquise o corte na internet, copie o endereço direto da imagem e adicione em “Editar guia”."));
-    }
-    content.append(button("Adicionar ou alterar imagem de referência", openGuideEditor));
-  } else {
-    content.append(element("h3", "", "Comparar com o portfólio"));
-    const select = element("select", "guide-portfolio-select");
-    select.setAttribute("aria-label", "Escolher corte do portfólio");
-    const options = state.cuts.map((item) => new Option(item.name, item.id));
-    select.replaceChildren(...options);
-    if (state.cuts.some((item) => item.id === guidePortfolioCutId)) select.value = guidePortfolioCutId;
-    else select.value = cut.id;
-    guidePortfolioCutId = select.value;
-    select.addEventListener("change", () => {
-      guidePortfolioCutId = select.value;
-      renderGuideView();
-    });
-    content.append(select);
-    const portfolioCut = state.cuts.find((item) => item.id === select.value);
-    if (portfolioCut?.photo) {
-      const image = element("img", "guide-reference-image");
-      image.alt = portfolioCut.name + " — foto do portfólio";
-      image.loading = "lazy";
-      content.append(image);
-      photoUrl(portfolioCut.photo).then((url) => { if (image.isConnected) image.src = url; }).catch(() => {
-        if (image.isConnected) image.alt = "Foto indisponível";
-      });
-    } else {
-      content.append(empty("Este corte não tem foto", "Adicione uma foto ao corte no Portfólio para visualizá-la aqui.", "cut"));
-    }
-    content.append(element("p", "muted", "Imagem original cadastrada no seu Portfólio: " + portfolioCut.name));
-  }
-}
-
-function safeGuideUrl(value) {
-  try {
-    const url = new URL(value);
-    return ["https:", "http:"].includes(url.protocol) ? url.href : "";
-  } catch {
-    return "";
-  }
-}
 
 const cutForm = $("#cut-form");
 const categoryForm = $("#category-form");
@@ -1004,48 +842,6 @@ $("#link-time").addEventListener("submit", async (event) => {
 });
 
 $("#new-cut").addEventListener("click", () => openCut());
-$("#guide-search").addEventListener("input", renderGuides);
-$("#guide-category-filter").addEventListener("change", renderGuides);
-$("#edit-cut-guide").addEventListener("click", openGuideEditor);
-$("#guide-form").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const form = event.currentTarget;
-  const error = $("#guide-error");
-  const save = form.querySelector('button[type="submit"]');
-  save.disabled = true;
-  error.hidden = true;
-  try {
-    const cut = state.cuts.find((item) => item.id === selectedGuideCutId);
-    if (!cut) throw new Error("Selecione um corte do portfólio.");
-    const data = new FormData(form);
-    const referenceUrl = String(data.get("referenceUrl") || "").trim();
-    if (referenceUrl && !/^https?:\/\//i.test(referenceUrl)) throw new Error("Informe um link HTTPS ou HTTP válido.");
-    await update((draft) => {
-      draft.cutGuides ||= {};
-      draft.cutGuides[cut.id] = {
-        steps: String(data.get("steps") || "").trim(),
-        notes: String(data.get("notes") || "").trim(),
-        referenceUrl
-      };
-    });
-    $("#guide-dialog").close();
-    guideView = "steps";
-    renderGuides();
-    notify("Guia de " + cut.name + " salvo.");
-  } catch (reason) {
-    error.textContent = message(reason);
-    error.hidden = false;
-  } finally {
-    save.disabled = false;
-  }
-});
-document.querySelectorAll("[data-guide-view]").forEach((tab) => {
-  tab.addEventListener("click", () => {
-    guideView = tab.dataset.guideView;
-    renderGuideView();
-  });
-});
-
 $("#new-category").addEventListener("click", () => openCategory());
 $("#search").addEventListener("input", renderGallery);
 $("#filter").addEventListener("change", renderGallery);
