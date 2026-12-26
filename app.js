@@ -717,7 +717,7 @@ function renderGuideView() {
   if (guideView === "steps") {
     const title = element("h3", "", "Sequência de pentes");
     content.append(title);
-    const steps = String(guide.steps || "").split(/\\r?\\n/).map((line) => line.trim()).filter(Boolean);
+    const steps = String(guide.steps || "").split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
     if (!steps.length) {
       content.append(empty("Guia ainda não configurado", "Adicione a sequência de pentes e suas regulagens para este corte.", "tags"));
     } else {
@@ -1015,7 +1015,7 @@ $("#guide-form").addEventListener("submit", async (event) => {
     if (!cut) throw new Error("Selecione um corte do portfólio.");
     const data = new FormData(form);
     const referenceUrl = String(data.get("referenceUrl") || "").trim();
-    if (referenceUrl && !/^https?:\\/\\//i.test(referenceUrl)) throw new Error("Informe um link HTTPS ou HTTP válido.");
+    if (referenceUrl && !/^https?:\/\//i.test(referenceUrl)) throw new Error("Informe um link HTTPS ou HTTP válido.");
     await update((draft) => {
       draft.cutGuides ||= {};
       draft.cutGuides[cut.id] = {
